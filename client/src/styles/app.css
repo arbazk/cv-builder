@@ -1,5 +1,6 @@
 :root {
   --brand: #5b3fd6;
+  --brand-dark: #4930b5;
   --ink: #1f2430;
   --muted: #5d6474;
   --line: #dfe2ea;
@@ -17,6 +18,11 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+.page-loading {
+  padding: 40vh 0 0;
+  color: var(--muted);
+  text-align: center;
+}
 .page-spinner {
   position: fixed;
   inset: 0;
@@ -43,28 +49,61 @@ body {
 .header-user {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+.header-user a {
+  color: white;
+}
+.header-user .ant-tag {
+  margin: 0;
 }
 .page {
   max-width: 1500px;
   margin: 0 auto;
   padding: 24px 32px;
 }
-.page > h1 {
+.page > h1,
+.narrow > h1 {
   margin: 0;
   font-size: 26px;
+}
+.narrow {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.narrow > .ant-alert {
+  margin-top: 16px;
+}
+.panel {
+  margin-top: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Log in and register */
 .auth {
   min-height: 100vh;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
   padding: 16px;
   background: linear-gradient(135deg, #5b3fd6, #2f7fd1);
 }
 .auth-card {
-  width: min(400px, 100%);
+  width: min(400px, calc(100vw - 32px));
   padding: 28px;
   border-radius: 12px;
   background: white;
@@ -99,30 +138,30 @@ body {
   text-align: center;
   text-decoration: none;
 }
-.design-preview {
-  height: 380px;
-  margin-bottom: 10px;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
-  transition: border-color 0.15s, box-shadow 0.15s;
+.design {
+  cursor: pointer;
 }
-.design:hover .design-preview,
-.design:focus-visible .design-preview {
+.design .cv-picture {
+  margin-bottom: 10px;
+}
+.design:hover .cv-picture,
+.design:focus-visible .cv-picture {
   border-color: var(--brand);
   box-shadow: 0 6px 20px rgb(91 63 214 / 20%);
 }
-.design-preview .cv {
-  flex: none;
-  transform: scale(0.36);
-  transform-origin: top center;
+.design[aria-pressed="true"] .cv-picture {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px var(--brand);
 }
-
-.design-preview {
-  text-align: left;
+.layout-form .designs {
+  gap: 16px 12px;
+  margin-top: 0;
+}
+.layout-form .design {
+  font-size: 14px;
+}
+.design .ant-tag {
+  margin: 0;
 }
 .cv-card {
   text-align: center;
@@ -161,7 +200,7 @@ body {
 }
 .editor {
   display: grid;
-  grid-template-columns: minmax(340px, 1fr) auto;
+  grid-template-columns: minmax(340px, 1fr) 812px;
   gap: 24px;
   align-items: start;
 }
@@ -175,11 +214,24 @@ body {
 .editor-preview {
   min-width: 0;
 }
+/* The page stays in sight while the form scrolls, so every change can be seen. */
 .editor-preview {
-  overflow-x: auto;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.view-switch {
+  display: none;
+}
+.paper-space {
+  width: 100%;
+  max-width: 794px;
 }
 .paper {
   position: relative;
+  transform-origin: top left;
   width: 794px;
   min-height: 1122px;
   background: white;
@@ -196,6 +248,10 @@ body {
   text-align: right;
 }
 .personal {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px 16px;
@@ -215,6 +271,15 @@ body {
 }
 .wide {
   grid-column: 1 / -1;
+}
+.field .hint,
+.hint.wide {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.next-step {
+  display: block;
+  margin-top: 24px;
 }
 .list-field {
   margin-bottom: 28px;
@@ -282,19 +347,96 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.section-row > span {
+.section-row > .ant-input {
   flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+}
+.own-section {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ground);
+}
+.own-section-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.own-section-head .field {
+  flex: 1;
+  min-width: 0;
+}
+.own-section-head .ant-input {
+  font-weight: 600;
+}
+.own-section .list-field {
+  margin-bottom: 0;
+}
+.own-section .list-entry {
+  background: white;
+}
+.own-section > .ant-checkbox-wrapper {
+  margin-top: 12px;
+}
+.section-group h4 {
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.section-group > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.example-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.example-list button {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.example-list button:hover,
+.example-list button:focus-visible {
+  border-color: var(--brand);
+}
+.example-list span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
 }
 .photo-input {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
-.photo-input img {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+.photo-input img,
+.no-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
   object-fit: cover;
+  object-position: 50% 30%;
+}
+.no-photo {
+  justify-content: center;
+  color: var(--muted);
+  background: var(--ground);
+  font-size: 30px;
+}
+.photo-input .hint {
+  margin: 6px 0 0;
+  font-size: 13px;
 }
 .match-result {
   margin: 16px 0 0;
@@ -333,12 +475,39 @@ body {
   justify-items: center;
   gap: 16px;
   padding: 24px;
-  overflow-x: auto;
+}
+.shared .paper-space {
+  margin: 0 auto;
 }
 
-@media (max-width: 1240px) {
+/* For screens only: A4 paper is just as narrow, and it must show the CV and not the form. */
+@media screen and (max-width: 1240px) {
   .editor {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-preview {
+    position: static;
+    max-height: none;
+  }
+  .paper-space {
+    margin: 0 auto;
+  }
+  .view-switch {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .editor.shows-preview .editor-form {
+    display: none;
+  }
+  /* Out of sight but still laid out, because the PDF is a copy of it. */
+  .editor.shows-form .editor-preview {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 }
 @media (max-width: 560px) {
@@ -350,6 +519,26 @@ body {
   .personal,
   .list-entry {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* An iPhone zooms into boxes with smaller text. */
+  .editor-form .ant-input,
+  .auth .ant-input {
+    font-size: 16px;
+  }
+  .next-step {
+    width: 100%;
+  }
+  .own-section-head {
+    flex-wrap: wrap;
+  }
+  .own-section-head .field {
+    flex-basis: 100%;
+  }
+  .own-section-head .ant-select {
+    flex: 1;
+  }
+  .section-group .ant-btn {
+    height: 36px;
   }
 }
 
@@ -365,6 +554,7 @@ body {
   .header,
   .toolbar,
   .editor-form,
+  .view-switch,
   .no-print,
   .ant-message,
   .ant-popover {
@@ -379,14 +569,30 @@ body {
   .editor {
     display: block;
   }
-  .editor-preview,
+  .editor .editor-preview,
   .shared {
+    position: static;
+    height: auto;
+    max-height: none;
     overflow: visible;
+    opacity: 1;
+  }
+  .paper-space {
+    height: auto !important;
+    max-width: none;
   }
   .paper {
     width: auto;
+    transform: none !important;
     min-height: 0;
     box-shadow: none;
+  }
+  /* paginate.ts marks what starts a page. The browser would break in the same place by itself,
+     but it does not keep the space above. */
+  .cv [data-moved] {
+    break-before: page;
+    margin-top: 0 !important;
+    padding-top: 40px !important;
   }
   .cv {
     print-color-adjust: exact;

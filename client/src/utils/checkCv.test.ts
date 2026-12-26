@@ -39,5 +39,5 @@ test("finds repeated skills, long points and too many pages", () => {
 });
 
 test("does not count a hidden section", () => {
-  expect(checkCv({ ...good, sections: [{ id: "skills", hidden: true }] }, 1)).toHaveLength(1);
+  expect(checkCv({ ...good, sections: [{ id: "skills", hidden: true, title: "" }] }, 1)).toHaveLength(1);
 });

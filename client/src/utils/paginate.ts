@@ -3,6 +3,8 @@
 
 // The height of A4 at 96 dots per inch, and the space kept free at the top and bottom of each page.
 export const PAGE_HEIGHT = 1122.5;
+export const PAGE_WIDTH = 794;
+// app.css has the same margin for printing.
 const MARGIN = 40;
 const USABLE = PAGE_HEIGHT - 2 * MARGIN;
 // An entry shorter than this is never split.
@@ -43,10 +45,26 @@ function unitsOf(section: HTMLElement): Unit[] {
   return units;
 }
 
+// The preview is scaled down on small screens. Anything that measures the page does it at full size.
+export function atFullSize<Result>(cv: HTMLElement, measure: () => Result): Result {
+  const paper = cv.closest<HTMLElement>(".paper");
+  const transform = paper?.style.transform || "";
+  if (paper) paper.style.transform = "";
+  try {
+    return measure();
+  } finally {
+    if (paper) paper.style.transform = transform;
+  }
+}
+
 // Moves what needs moving and returns the number of pages.
 export default function paginate(cv: HTMLElement) {
+  return atFullSize(cv, () => layOut(cv));
+}
+
+function layOut(cv: HTMLElement) {
   for (const element of all(cv, "[data-moved]")) {
-    element.style.marginTop = "";
+    element.style.paddingTop = "";
     delete element.dataset.moved;
   }
   cv.style.height = "";
@@ -58,10 +76,10 @@ export default function paginate(cv: HTMLElement) {
   let end = 0;
   for (const { first, last } of all(cv, ".cv-section").flatMap(unitsOf)) {
     const target = placeOnPage(topOf(first), bottomOf(last));
-    // Margins between neighbours overlap, so the first try can fall short. The second is exact.
-    for (let tries = 0; tries < 2 && target - topOf(first) > 0.5; tries += 1) {
-      const margin = parseFloat(getComputedStyle(first).marginTop);
-      first.style.marginTop = `${margin + target - topOf(first)}px`;
+    const missing = target - topOf(first);
+    if (missing > 0.5) {
+      // When printing, app.css starts a new page at everything that is marked here.
+      first.style.paddingTop = `${parseFloat(getComputedStyle(first).paddingTop) + missing}px`;
       first.dataset.moved = "";
     }
     end = Math.max(end, bottomOf(last));

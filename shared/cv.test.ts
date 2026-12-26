@@ -21,6 +21,24 @@ test("every section appears once, saved order first", () => {
   assert.equal(ordered[1].hidden, true);
 });
 
+test("a private section stays out of a shared CV, and so does the heading of a hidden one", () => {
+  const cv = cvSchema.parse({
+    extras: [
+      { id: "a", title: "Personal details", kind: "facts", private: true, items: [{ title: "Born", detail: "1990" }] },
+      { id: "b", title: "Languages", kind: "tags", items: [{ title: "Urdu" }] },
+    ],
+    sections: [{ id: "summary", hidden: true, title: "Why I left" }],
+  });
+  const shared = JSON.stringify(toPublicCv(cv));
+  assert.doesNotMatch(shared, /1990|Personal details|Why I left/);
+  assert.match(shared, /Urdu/);
+});
+
+test("a section saved before there were kinds still opens as lines of text", () => {
+  const [extra] = cvSchema.parse({ extras: [{ id: "old", title: "Awards", text: "One\nTwo" }] }).extras;
+  assert.deepEqual([extra.kind, extra.text, extra.items], ["points", "One\nTwo", []]);
+});
+
 test("hidden sections do not go out with a shared CV", () => {
   const cv = cvSchema.parse({
     summary: "Private for now",

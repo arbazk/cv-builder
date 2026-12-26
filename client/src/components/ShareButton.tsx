@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button, Input, Popover, message } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
+import { useAccount } from "../account/AccountContext";
+import { ProTag, useUpgrade } from "../account/Upgrade";
 import { messageOf, shareCv, stopSharing } from "../api/client";
 
 type Props = {
@@ -11,6 +13,8 @@ type Props = {
 };
 
 export default function ShareButton({ cvId, shareId, onChange, beforeShare }: Props) {
+  const { plan } = useAccount();
+  const upgrade = useUpgrade();
   const [busy, setBusy] = useState(false);
   const link = shareId ? `${window.location.origin}/cv/${shareId}` : "";
 
@@ -66,6 +70,14 @@ export default function ShareButton({ cvId, shareId, onChange, beforeShare }: Pr
     </div>
   );
 
+  // A link made with Pro stays, and can still be copied or turned off.
+  if (!plan.share && !link) {
+    return (
+      <Button icon={<LinkOutlined />} onClick={() => upgrade("A share link")}>
+        Share <ProTag />
+      </Button>
+    );
+  }
   return (
     <Popover trigger="click" placement="bottomRight" content={content}>
       <Button icon={<LinkOutlined />}>{link ? "Shared" : "Share"}</Button>

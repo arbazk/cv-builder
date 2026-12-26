@@ -41,8 +41,8 @@ if (modifiedAt(installed) < modifiedAt(path.join(root, "package-lock.json"))) {
   npm("ci --no-audit --no-fund --loglevel=error");
 }
 
-const built = modifiedAt(path.join(client, "build/index.html"));
-const sources = ["client/src", "client/public", "shared"].map((folder) => newest(path.join(root, folder)));
+const built = modifiedAt(path.join(client, "build/pages.json"));
+const sources = ["client/src", "client/public", "client/scripts", "shared"].map((folder) => newest(path.join(root, folder)));
 if (built < Math.max(...sources)) {
   console.log("Building the app...");
   npm("run build --silent -w client");

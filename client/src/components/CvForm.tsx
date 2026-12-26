@@ -1,15 +1,28 @@
-import { Tabs } from "antd";
+import { useRef, useState } from "react";
+import { Button, Tabs } from "antd";
 import type { Cv } from "shared";
 import { looksLikeEmail } from "../utils/links";
 import type { ChangeCv } from "../utils/useCvEditor";
 import EntryList from "./EntryList";
+import MoreSections from "./MoreSections";
 import PhotoInput from "./PhotoInput";
 import TextField from "./TextField";
 
+type TextKey =
+  | "firstName"
+  | "lastName"
+  | "headline"
+  | "email"
+  | "phone"
+  | "website"
+  | "linkedin"
+  | "github"
+  | "address"
+  | "summary";
 type Props = { cv: Cv; onChange: ChangeCv };
 
 function Personal({ cv, onChange }: Props) {
-  const field = (key: "firstName" | "lastName" | "email" | "phone" | "website" | "address" | "summary") => ({
+  const field = (key: TextKey) => ({
     id: key,
     value: cv[key],
     onChange: (value: string) => onChange({ [key]: value }, key),
@@ -17,21 +30,34 @@ function Personal({ cv, onChange }: Props) {
 
   return (
     <div className="personal">
-      <TextField label="First name" {...field("firstName")} />
-      <TextField label="Last name" {...field("lastName")} />
+      <div className="field wide">
+        <span>Photo</span>
+        <PhotoInput value={cv.image} onChange={(image) => onChange({ image })} />
+      </div>
+      <TextField label="First name" autoComplete="given-name" {...field("firstName")} />
+      <TextField label="Last name" autoComplete="family-name" {...field("lastName")} />
+      <TextField label="Job title" autoComplete="organization-title" {...field("headline")} />
       <TextField
         label="Email"
+        inputMode="email"
+        autoComplete="email"
         {...field("email")}
         problem={cv.email && !looksLikeEmail(cv.email) ? "Enter a valid email" : undefined}
       />
-      <TextField label="Mobile number" {...field("phone")} />
-      <TextField label="Portfolio link" {...field("website")} />
-      <TextField label="Address" {...field("address")} />
-      <TextField label="Summary" multiline {...field("summary")} />
-      <div className="field wide">
-        <span>Picture</span>
-        <PhotoInput value={cv.image} onChange={(image) => onChange({ image })} />
-      </div>
+      <TextField label="Mobile number" inputMode="tel" autoComplete="tel" {...field("phone")} />
+      <TextField label="Website, if you have one" inputMode="url" {...field("website")} />
+      <TextField label="Address, or just your city" {...field("address")} />
+      <TextField label="LinkedIn, if you have it" inputMode="url" {...field("linkedin")} />
+      <TextField label="GitHub, if you have it" inputMode="url" {...field("github")} />
+      <TextField
+        label="Summary"
+        multiline
+        hint="Two or three sentences: what you do, for how long, and what you are good at."
+        {...field("summary")}
+      />
+      <p className="hint wide">
+        Asked for a date of birth, nationality or visa? Add “Personal details” under More sections.
+      </p>
     </div>
   );
 }
@@ -92,34 +118,41 @@ const Skills = ({ cv, onChange }: Props) => (
   </>
 );
 
-const Own = ({ cv, onChange }: Props) => (
-  <>
-    <p className="hint">
-      For anything else, such as certificates, languages or awards. Put each one on the page where
-      you want it in Layout.
-    </p>
-    <EntryList
-      title="Your own sections"
-      addLabel="Add a section"
-      inputs={[
-        { key: "title", label: "Title, such as Languages" },
-        { key: "text", label: "One point per line", multiline: true },
-      ]}
-      entries={cv.extras}
-      onChange={(extras, field) => onChange({ extras }, field)}
-    />
-  </>
-);
+const STEPS = [
+  { key: "personal", label: "Personal", Step: Personal },
+  { key: "work", label: "Work", Step: Work },
+  { key: "skills", label: "Skills and education", Step: Skills },
+  { key: "more", label: "More sections", Step: MoreSections },
+];
 
-export default function CvForm(props: Props) {
+// The tabs are also steps: a button at the end of each leads to the next, and then to the design.
+export default function CvForm({ onDone, ...props }: Props & { onDone: () => void }) {
+  const [active, setActive] = useState(STEPS[0].key);
+  const top = useRef<HTMLDivElement>(null);
+  const show = (key?: string) => {
+    if (key) setActive(key);
+    else onDone();
+    top.current?.scrollIntoView({ block: "nearest" });
+  };
+
   return (
-    <Tabs
-      items={[
-        { key: "personal", label: "Personal", children: <Personal {...props} /> },
-        { key: "work", label: "Work", children: <Work {...props} /> },
-        { key: "skills", label: "Skills and education", children: <Skills {...props} /> },
-        { key: "own", label: "Own sections", children: <Own {...props} /> },
-      ]}
-    />
+    <div ref={top}>
+      <Tabs
+        activeKey={active}
+        onChange={setActive}
+        items={STEPS.map(({ key, label, Step }, index) => ({
+          key,
+          label,
+          children: (
+            <>
+              <Step {...props} />
+              <Button type="primary" size="large" className="next-step" onClick={() => show(STEPS[index + 1]?.key)}>
+                Next: {STEPS[index + 1]?.label || "Choose a design"}
+              </Button>
+            </>
+          ),
+        }))}
+      />
+    </div>
   );
 }
