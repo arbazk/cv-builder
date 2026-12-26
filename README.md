@@ -26,6 +26,7 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 - **Your look:** seven colours, three fonts and three text sizes.
 - **Autosave and undo:** changes save by themselves, and Ctrl + Z goes back up to 100 steps.
 - **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. The ad is saved with that CV.
+- **Check:** what is missing or hard to read, and the plain text that hiring software gets from the PDF.
 - **Share link:** a read-only page anyone can open, without your phone number, address or hidden sections. Each CV has its own link, and you can turn it off at any time.
 - **PDF with real text:** it looks exactly like the preview, and the text can be selected, searched and read by hiring software. Pages break between entries and lines, never through them.
 - **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts 12 hours. After ten wrong passwords, logging in is blocked for 15 minutes.

@@ -306,6 +306,19 @@ body {
 .hint {
   color: var(--muted);
 }
+.check pre {
+  max-height: 420px;
+  margin: 0 0 12px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--ground);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.check li {
+  margin-bottom: 6px;
+}
 .share-box {
   max-width: 340px;
 }

@@ -4,6 +4,7 @@ import { DownloadOutlined, PrinterOutlined, RedoOutlined, UndoOutlined } from "@
 import { useParams } from "react-router-dom";
 import type { SavedCv } from "shared";
 import { getCv, messageOf } from "../api/client";
+import CheckCv from "../components/CheckCv";
 import CvForm from "../components/CvForm";
 import Header from "../components/Header";
 import JobMatch from "../components/JobMatch";
@@ -93,6 +94,7 @@ function Editor({ saved }: { saved: SavedCv }) {
                 label: "Match a job",
                 children: <JobMatch cv={cv} onChange={(jobAd) => change({ jobAd }, "jobAd")} />,
               },
+              { key: "check", label: "Check", children: <CheckCv cv={cv} paper={paper} /> },
             ]}
           />
         </div>
