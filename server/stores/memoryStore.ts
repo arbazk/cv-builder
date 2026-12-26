@@ -1,21 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Store, User } from "./types";
 
-const emptyCv = {
-  email: "",
-  firstName: "",
-  lastName: "",
-  mobileNo: "",
-  portfolio: "",
-  careerObjective: "",
-  address: "",
-  image: "",
-  education: [],
-  skills: [],
-  experience: [],
-  projects: [],
-};
-
 // Same functions as mongoStore, kept in memory. Used by the demo, where nothing should need a database.
 export default function createMemoryStore(): Store {
   const users = new Map<string, User>();
@@ -30,7 +15,7 @@ export default function createMemoryStore(): Store {
     findByShareId: (shareId) => find((u) => u.shareId === shareId),
     create: async (user) => {
       const _id = randomUUID();
-      const saved: User = { ...structuredClone(emptyCv), ...structuredClone(user), _id };
+      const saved: User = { ...structuredClone(user), _id };
       users.set(_id, saved);
       return structuredClone(saved);
     },

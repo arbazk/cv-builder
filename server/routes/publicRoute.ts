@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { toPublic } from "../lib/cv";
+import { cvSchema, toPublicCv } from "shared";
 import handle from "../middleware/handle";
 import type { Store } from "../stores/types";
 
@@ -13,7 +13,7 @@ export default function publicRoute(store: Store) {
       if (!user) {
         return res.status(404).json({ message: "This CV is not shared" });
       }
-      res.json(toPublic(user));
+      res.json({ template: user.shareTemplate, cv: toPublicCv(cvSchema.parse(user)) });
     })
   );
 

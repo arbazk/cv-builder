@@ -42,7 +42,8 @@ if (modifiedAt(installed) < modifiedAt(path.join(root, "package-lock.json"))) {
 }
 
 const built = modifiedAt(path.join(client, "build/index.html"));
-if (built < Math.max(newest(path.join(client, "src")), newest(path.join(client, "public")))) {
+const sources = ["client/src", "client/public", "shared"].map((folder) => newest(path.join(root, folder)));
+if (built < Math.max(...sources)) {
   console.log("Building the app...");
   npm("run build --silent -w client");
 }

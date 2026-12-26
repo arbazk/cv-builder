@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "antd";
 import { clearToken } from "../api/client";
 
-export default function Header({ userName }) {
+export default function Header({ userName }: { userName?: string }) {
   const navigate = useNavigate();
   const logOut = () => {
     clearToken();

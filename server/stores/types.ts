@@ -1,4 +1,4 @@
-import type { Cv } from "../lib/cv";
+import type { Cv } from "shared";
 
 export type User = Cv & {
   _id: unknown;
@@ -8,7 +8,7 @@ export type User = Cv & {
   shareTemplate?: string;
 };
 
-export type NewUser = Partial<Cv> & Pick<User, "userName" | "email" | "password">;
+export type NewUser = Cv & Pick<User, "userName" | "password">;
 
 // What the routes need from a database. mongoStore and memoryStore both provide it.
 export type Store = {

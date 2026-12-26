@@ -1,6 +1,7 @@
+import type { Cv } from "shared";
 import { Contact, Education, Experience, Photo, Projects, Skills, Summary, fullName } from "./parts";
 
-export default function Banner({ cv }) {
+export default function Banner({ cv }: { cv: Cv }) {
   return (
     <div className="cv cv-banner">
       <header>

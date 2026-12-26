@@ -1,6 +1,7 @@
+import type { Cv } from "shared";
 import { Contact, Education, Experience, Photo, Projects, Section, Skills, Summary, fullName } from "./parts";
 
-export default function Sidebar({ cv }) {
+export default function Sidebar({ cv }: { cv: Cv }) {
   return (
     <div className="cv cv-sidebar">
       <aside>

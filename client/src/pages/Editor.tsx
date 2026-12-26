@@ -7,21 +7,22 @@ import CvForm from "../components/CvForm";
 import Header from "../components/Header";
 import JobMatch from "../components/JobMatch";
 import ShareButton from "../components/ShareButton";
-import { saveMe } from "../api/client";
+import { emptyCv, type Cv } from "shared";
+import { messageOf, saveMe } from "../api/client";
 import templates, { findTemplate } from "../templates";
 import useMe from "../utils/useMe";
 
 export default function Editor() {
-  const { templateId } = useParams();
+  const { templateId = "" } = useParams();
   const navigate = useNavigate();
   const template = findTemplate(templateId);
   const { user, setUser, error } = useMe();
-  const [draft, setDraft] = useState(null);
+  const [draft, setDraft] = useState<Partial<Cv> | null>(null);
   const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<Cv>();
 
   // What is typed goes on top of what is saved, so the preview is always complete.
-  const cv = useMemo(() => ({ ...user, ...draft }), [user, draft]);
+  const cv = useMemo(() => ({ ...emptyCv, ...user, ...draft }), [user, draft]);
   const { toPDF, targetRef } = usePDF({
     filename: `${[cv.firstName, cv.lastName].filter(Boolean).join(" ") || "My"} CV.pdf`,
     page: { format: "A4", margin: Margin.NONE },
@@ -29,7 +30,7 @@ export default function Editor() {
 
   if (!template) return <Navigate to="/" replace />;
 
-  const save = async (values) => {
+  const save = async (values: Partial<Cv>) => {
     setSaving(true);
     try {
       setUser(await saveMe(values));
@@ -39,17 +40,17 @@ export default function Editor() {
     }
   };
 
-  const saveAndTell = async (values) => {
+  const saveAndTell = async (values: Partial<Cv>) => {
     try {
       await save(values);
       message.success("Saved");
     } catch (err) {
-      message.error(err.message);
+      message.error(messageOf(err));
     }
   };
 
   const saveBeforeSharing = async () => {
-    let values;
+    let values: Cv;
     try {
       values = await form.validateFields();
     } catch {
@@ -101,7 +102,7 @@ export default function Editor() {
                       label: "Edit",
                       forceRender: true,
                       children: (
-                        <CvForm form={form} user={user} onChange={setDraft} onSave={saveAndTell} />
+                        <CvForm form={form} cv={user} onChange={setDraft} onSave={saveAndTell} />
                       ),
                     },
                     { key: "match", label: "Match a job", children: <JobMatch cv={cv} /> },

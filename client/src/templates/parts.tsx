@@ -1,11 +1,23 @@
+import type { ReactNode } from "react";
+import type { Cv } from "shared";
 
-export const fullName = (cv) =>
+type WithCv = { cv: Cv };
+
+export const fullName = (cv: Cv) =>
   [cv.firstName, cv.lastName].filter(Boolean).join(" ") || "Your name";
 
-export const Photo = ({ cv }) =>
+export const Photo = ({ cv }: WithCv) =>
   cv.image ? <img className="cv-photo" src={cv.image} alt={fullName(cv)} /> : null;
 
-export const Section = ({ title, show = true, children }) =>
+export const Section = ({
+  title,
+  show = true,
+  children,
+}: {
+  title: string;
+  show?: boolean;
+  children: ReactNode;
+}) =>
   show ? (
     <section className="cv-section">
       <h2>{title}</h2>
@@ -19,7 +31,7 @@ const lines = (text = "") =>
     .map((line) => line.trim())
     .filter(Boolean);
 
-const Points = ({ text }) => {
+const Points = ({ text }: { text?: string }) => {
   const points = lines(text);
   if (points.length === 0) return null;
   if (points.length === 1) return <p>{points[0]}</p>;
@@ -33,10 +45,20 @@ const Points = ({ text }) => {
 };
 
 // The form adds an empty (undefined) entry before anything is typed, so skip those.
-const filled = (list) => (list || []).filter(Boolean);
-const joined = (...parts) => parts.filter(Boolean).join(", ");
+const filled = <T,>(list?: (T | undefined)[]) => (list || []).filter((item) => item !== undefined);
+const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(", ");
 
-const Entry = ({ title, detail, years, text }) => (
+const Entry = ({
+  title,
+  detail,
+  years,
+  text,
+}: {
+  title: string;
+  detail?: string;
+  years: string;
+  text?: string;
+}) => (
   <article className="cv-entry">
     <div className="cv-entry-head">
       <strong>{title}</strong>
@@ -47,68 +69,68 @@ const Entry = ({ title, detail, years, text }) => (
   </article>
 );
 
-export const Summary = ({ cv, title = "Summary" }) => (
-  <Section title={title} show={Boolean(cv.careerObjective)}>
-    <p>{cv.careerObjective}</p>
+export const Summary = ({ cv, title = "Summary" }: WithCv & { title?: string }) => (
+  <Section title={title} show={Boolean(cv.summary)}>
+    <p>{cv.summary}</p>
   </Section>
 );
 
-export const Experience = ({ cv }) => (
+export const Experience = ({ cv }: WithCv) => (
   <Section title="Experience" show={filled(cv.experience).length > 0}>
     {filled(cv.experience).map((job, index) => (
       <Entry
         key={index}
         title={job.role || job.company}
         detail={job.role ? joined(job.company, job.place) : job.place}
-        years={job.yearRange}
+        years={job.years}
         text={job.description}
       />
     ))}
   </Section>
 );
 
-export const Projects = ({ cv }) => (
+export const Projects = ({ cv }: WithCv) => (
   <Section title="Projects" show={filled(cv.projects).length > 0}>
     {filled(cv.projects).map((project, index) => (
       <Entry
         key={index}
         title={project.title}
-        years={project.yearRange}
+        years={project.years}
         text={project.description}
       />
     ))}
   </Section>
 );
 
-export const Education = ({ cv }) => (
+export const Education = ({ cv }: WithCv) => (
   <Section title="Education" show={filled(cv.education).length > 0}>
     {filled(cv.education).map((item, index) => (
       <Entry
         key={index}
         title={item.qualification}
-        detail={joined(item.institution, item.Percentage)}
-        years={item.yearRange}
+        detail={joined(item.institution, item.result)}
+        years={item.years}
       />
     ))}
   </Section>
 );
 
-export const Skills = ({ cv }) => (
+export const Skills = ({ cv }: WithCv) => (
   <Section title="Skills" show={filled(cv.skills).length > 0}>
     <ul className="cv-skills">
       {filled(cv.skills).map((skill, index) => (
         <li key={index}>
-          {skill.technology}
-          {skill.rating && <small> ({skill.rating})</small>}
+          {skill.name}
+          {skill.level && <small> ({skill.level})</small>}
         </li>
       ))}
     </ul>
   </Section>
 );
 
-export const Contact = ({ cv }) => (
+export const Contact = ({ cv }: WithCv) => (
   <address className="cv-contact">
-    {[cv.email, cv.mobileNo, cv.address, cv.portfolio].filter(Boolean).map((line) => (
+    {[cv.email, cv.phone, cv.address, cv.website].filter(Boolean).map((line) => (
       <div key={line}>{line}</div>
     ))}
   </address>

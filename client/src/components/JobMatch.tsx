@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { Input, Progress, Tag } from "antd";
+import type { Cv } from "shared";
 import matchJob from "../utils/matchJob";
 
-export default function JobMatch({ cv }) {
+export default function JobMatch({ cv }: { cv: Cv }) {
   const [jobText, setJobText] = useState("");
   const { matched, missing, percent } = useMemo(() => matchJob(jobText, cv), [jobText, cv]);
 

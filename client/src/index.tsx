@@ -4,7 +4,7 @@ import "./styles/app.css";
 import "./styles/cv.css";
 import App from "./App";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>

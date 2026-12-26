@@ -1,18 +1,25 @@
 import { useState } from "react";
 import { Button, Input, Popover, message } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
-import { shareCv, stopSharing } from "../api/client";
+import { messageOf, shareCv, stopSharing, type User } from "../api/client";
 
-export default function ShareButton({ user, templateId, onUserChange, beforeShare }) {
+type Props = {
+  user: User;
+  templateId: string;
+  onUserChange: (user: User) => void;
+  beforeShare: () => Promise<void>;
+};
+
+export default function ShareButton({ user, templateId, onUserChange, beforeShare }: Props) {
   const [busy, setBusy] = useState(false);
-  const link = user.shareId && `${window.location.origin}/cv/${user.shareId}`;
+  const link = user.shareId ? `${window.location.origin}/cv/${user.shareId}` : undefined;
 
-  const run = async (action) => {
+  const run = async (action: () => Promise<User>) => {
     setBusy(true);
     try {
       onUserChange(await action());
     } catch (error) {
-      message.error(error.message);
+      message.error(messageOf(error));
     } finally {
       setBusy(false);
     }
@@ -27,7 +34,7 @@ export default function ShareButton({ user, templateId, onUserChange, beforeShar
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(link!);
       message.success("Link copied");
     } catch {
       message.info("Select the link and copy it");

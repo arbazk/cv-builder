@@ -1,11 +1,12 @@
 import { expect, test } from "vitest";
+import { cvSchema } from "shared";
 import matchJob from "./matchJob";
 
-const cv = {
-  careerObjective: "Front-end developer",
-  skills: [{ technology: "React" }, { technology: "NodeJS" }, { technology: "Zustand" }],
+const cv = cvSchema.parse({
+  summary: "Front-end developer",
+  skills: [{ name: "React" }, { name: "NodeJS" }, { name: "Zustand" }],
   experience: [{ description: "Wrote TypeScript and tested it with Jest" }],
-};
+});
 
 test("splits the job's skills into matched and missing", () => {
   const result = matchJob("We need React.js, TypeScript, Docker and AWS.", cv);
@@ -19,9 +20,9 @@ test("treats different spellings as one skill", () => {
 });
 
 test("does not confuse skills that contain each other", () => {
-  expect(matchJob("Java", { skills: [{ technology: "JavaScript" }] }).missing).toEqual(["Java"]);
+  expect(matchJob("Java", cvSchema.parse({ skills: [{ name: "JavaScript" }] })).missing).toEqual(["Java"]);
   expect(matchJob("React Native apps", cv)).toMatchObject({ matched: [], missing: ["React Native"] });
-  expect(matchJob("C++ and C#", { skills: [{ technology: "C#" }] })).toMatchObject({
+  expect(matchJob("C++ and C#", cvSchema.parse({ skills: [{ name: "C#" }] }))).toMatchObject({
     matched: ["C#"],
     missing: ["C++"],
   });

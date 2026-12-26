@@ -1,4 +1,5 @@
-import { Form, Input, Tabs } from "antd";
+import { Form, Input, Tabs, type FormInstance } from "antd";
+import type { Cv } from "shared";
 import ListField from "./ListField";
 import PhotoInput from "./PhotoInput";
 
@@ -17,16 +18,16 @@ const Personal = () => (
     >
       <Input />
     </Form.Item>
-    <Form.Item name="mobileNo" label="Mobile number">
+    <Form.Item name="phone" label="Mobile number">
       <Input />
     </Form.Item>
-    <Form.Item name="portfolio" label="Portfolio link">
+    <Form.Item name="website" label="Portfolio link">
       <Input />
     </Form.Item>
     <Form.Item name="address" label="Address">
       <Input />
     </Form.Item>
-    <Form.Item className="wide" name="careerObjective" label="Summary">
+    <Form.Item className="wide" name="summary" label="Summary">
       <Input.TextArea autoSize={{ minRows: 3 }} />
     </Form.Item>
     <Form.Item className="wide" name="image" label="Picture">
@@ -45,7 +46,7 @@ const Work = () => (
         { key: "role", label: "Role" },
         { key: "company", label: "Company", required: true },
         { key: "place", label: "Place" },
-        { key: "yearRange", label: "Years, such as 2021 - 2023", required: true },
+        { key: "years", label: "Years, such as 2021 - 2023", required: true },
         { key: "description", label: "What you did, one point per line", multiline: true },
       ]}
     />
@@ -55,7 +56,7 @@ const Work = () => (
       addLabel="Add project"
       inputs={[
         { key: "title", label: "Title", required: true },
-        { key: "yearRange", label: "Years" },
+        { key: "years", label: "Years" },
         { key: "description", label: "Description", multiline: true },
       ]}
     />
@@ -69,8 +70,8 @@ const Skills = () => (
       title="Skills"
       addLabel="Add skill"
       inputs={[
-        { key: "technology", label: "Skill", required: true },
-        { key: "rating", label: "Level, such as Advanced" },
+        { key: "name", label: "Skill", required: true },
+        { key: "level", label: "Level, such as Advanced" },
       ]}
     />
     <ListField
@@ -80,19 +81,26 @@ const Skills = () => (
       inputs={[
         { key: "qualification", label: "Qualification", required: true },
         { key: "institution", label: "Institution", required: true },
-        { key: "yearRange", label: "Years" },
-        { key: "Percentage", label: "Result" },
+        { key: "years", label: "Years" },
+        { key: "result", label: "Result" },
       ]}
     />
   </>
 );
 
-export default function CvForm({ form, user, onChange, onSave }) {
+type Props = {
+  form: FormInstance<Cv>;
+  cv: Cv;
+  onChange: (values: Partial<Cv>) => void;
+  onSave: (values: Partial<Cv>) => void;
+};
+
+export default function CvForm({ form, cv, onChange, onSave }: Props) {
   return (
     <Form
       form={form}
       layout="vertical"
-      initialValues={user}
+      initialValues={cv}
       onValuesChange={(_, values) => onChange(values)}
       onFinish={onSave}
     >

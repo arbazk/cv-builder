@@ -17,7 +17,8 @@
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.6",
-    "tsx": "^4.23.16"
+    "tsx": "^4.23.16",
+    "shared": "*"
   },
   "private": true,
   "devDependencies": {

@@ -1,6 +1,6 @@
 # CV Builder
 
-Write your CV once, see it live in three designs, then download it, print it or share it with a link. Built with React, Node.js, Express and MongoDB.
+Write your CV once, see it live in three designs, then download it, print it or share it with a link. Built with TypeScript, React, Node.js, Express and MongoDB.
 
 ![The editor: the form on the left and the CV in the Sidebar design on the right](docs/editor.png)
 
@@ -33,6 +33,7 @@ client/            React app
   src/pages/       one file per screen
   src/templates/   the three designs
   src/utils/       job matching and loading the user
+shared/cv.ts       what a CV is, for both sides (Zod schema and types)
 server/            Express API
   routes/          user (needs a token) and public (shared CVs)
   stores/          the same functions for MongoDB and for memory
@@ -44,7 +45,8 @@ Some decisions behind it:
 
 - **Two stores, one set of tests.** Routes talk to a store, not to Mongoose. That lets the demo run without a database, and the same tests check both stores.
 - **The token decides whose CV it is.** The API never takes a user id from the browser, so nobody can read or change someone else's CV.
-- **Designs are plain components.** Each takes the CV and returns markup. Adding one means writing a component and listing it in `client/src/templates/index.js`.
+- **One description of a CV.** `shared/cv.ts` is a Zod schema. The server checks every save against it, and both sides take their TypeScript types from it.
+- **Designs are plain components.** Each takes the CV and returns markup. Adding one means writing a component and listing it in `client/src/templates/index.ts`.
 
 | Method | Path | Token | What it does |
 | --- | --- | --- | --- |
@@ -65,7 +67,7 @@ Some decisions behind it:
 
 ## Tests
 
-`npm test` runs the API tests and the job match tests. To test the MongoDB store as well, set `TEST_MONGODB_URL` to a test server. The tests use a database of their own, called `cv-builder-test`.
+`npm test` runs the API tests and the job match tests, and `npm run typecheck` checks the types. To test the MongoDB store as well, set `TEST_MONGODB_URL` to a test server. The tests use a database of their own, called `cv-builder-test`.
 
 ## Next steps
 

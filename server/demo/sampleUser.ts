@@ -4,28 +4,28 @@ const sampleUser = {
   email: "maya.demo@example.com",
   firstName: "Maya",
   lastName: "Fernandes",
-  mobileNo: "+00 0000 000000",
-  portfolio: "https://example.com/maya",
-  careerObjective:
+  phone: "+00 0000 000000",
+  website: "https://example.com/maya",
+  summary:
     "Front-end developer who enjoys turning rough ideas into clear, fast interfaces. Looking for a product team that ships often and tests what it ships.",
   address: "Sample Street 1, Demo City",
   education: [
     {
       qualification: "B.Sc. Computer Science",
       institution: "Demo University",
-      yearRange: "2016 - 2019",
-      Percentage: "82%",
+      years: "2016 - 2019",
+      result: "82%",
     },
   ],
   skills: ["JavaScript", "TypeScript", "React", "Redux", "HTML", "CSS", "Node.js", "Jest", "Git"].map(
-    (technology) => ({ technology })
+    (name) => ({ name, level: "" })
   ),
   experience: [
     {
       role: "Front-end developer",
       company: "Sample Travel",
       place: "Demo City",
-      yearRange: "2021 - now",
+      years: "2021 - now",
       description:
         "Build the booking pages in React and TypeScript.\nMoved form state to Redux and covered it with Jest tests.",
     },
@@ -33,14 +33,14 @@ const sampleUser = {
       role: "Junior web developer",
       company: "Example Studio",
       place: "Remote",
-      yearRange: "2019 - 2021",
+      years: "2019 - 2021",
       description: "Built marketing sites and a small Node.js API for contact forms.",
     },
   ],
   projects: [
     {
       title: "Recipe planner",
-      yearRange: "2022",
+      years: "2022",
       description: "Plans a week of meals and turns it into one shopping list.",
     },
   ],

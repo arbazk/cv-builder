@@ -9,12 +9,13 @@
   },
   "scripts": {
     "start": "node scripts/demo.js",
-    "test": "npm test --workspaces",
+    "test": "npm test --workspaces --if-present",
     "typecheck": "tsc"
   },
   "workspaces": [
     "client",
-    "server"
+    "server",
+    "shared"
   ],
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -1,6 +1,7 @@
+import type { Cv } from "shared";
 import { Contact, Education, Experience, Photo, Projects, Skills, Summary, fullName } from "./parts";
 
-export default function Classic({ cv }) {
+export default function Classic({ cv }: { cv: Cv }) {
   return (
     <div className="cv cv-classic">
       <header>

@@ -2,20 +2,20 @@ import { useState } from "react";
 import { Button, Form, Input, message } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
-import { register } from "../api/client";
+import { messageOf, register, type NewAccount } from "../api/client";
 
 export default function Register() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
-  const createAccount = async ({ confirmPassword, ...values }) => {
+  const createAccount = async ({ userName, email, password }: NewAccount) => {
     setLoading(true);
     try {
-      const { message: text } = await register(values);
+      const { message: text } = await register({ userName, email, password });
       message.success(text);
       navigate("/login");
     } catch (error) {
-      message.error(error.message);
+      message.error(messageOf(error));
       setLoading(false);
     }
   };

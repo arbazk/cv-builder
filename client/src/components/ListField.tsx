@@ -1,8 +1,15 @@
 import { Button, Form, Input } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 
+type Props = {
+  name: string;
+  title: string;
+  addLabel: string;
+  inputs: { key: string; label: string; required?: boolean; multiline?: boolean }[];
+};
+
 // One repeating section of the form, such as Education. "inputs" lists the boxes in each entry.
-export default function ListField({ name, title, addLabel, inputs }) {
+export default function ListField({ name, title, addLabel, inputs }: Props) {
   return (
     <section className="list-field">
       <h3>{title}</h3>

@@ -101,7 +101,7 @@ for (const setup of setups) {
     });
 
     test("saves a CV and never returns the password", async () => {
-      const projects = [{ title: "CV Builder", description: "Makes PDF CVs", yearRange: "2023" }];
+      const projects = [{ title: "CV Builder", description: "Makes PDF CVs", years: "2023" }];
       const saved = await call("PUT", "/user/me", { token: ashaToken, body: { firstName: "Asha", projects } });
       const read = await call("GET", "/user/me", { token: ashaToken });
       for (const { status, body } of [saved, read]) {
@@ -117,6 +117,7 @@ for (const setup of setups) {
       assert.equal((await put({ image: `data:image/png;base64,${"A".repeat(400_000)}` })).status, 200);
       assert.equal((await put({ firstName: { $gt: "" } })).status, 400);
       assert.equal((await put({ skills: "React" })).status, 400);
+      assert.equal((await put({ image: "https://example.com/track.png" })).status, 400);
     });
 
     test("cannot change another account, a username or a password", async () => {
@@ -132,7 +133,7 @@ for (const setup of setups) {
     });
 
     test("shares a CV without phone or address, and stops sharing", async () => {
-      await call("PUT", "/user/me", { token: ashaToken, body: { mobileNo: "123", address: "Home" } });
+      await call("PUT", "/user/me", { token: ashaToken, body: { email: asha.email, phone: "123", address: "Home" } });
       const shared = await call("POST", "/user/share", { token: ashaToken, body: { template: "sidebar" } });
       const { shareId } = shared.body;
       assert.match(shareId, /^[\w-]{16}$/);
@@ -143,7 +144,7 @@ for (const setup of setups) {
       const seen = await call("GET", `/public/cv/${shareId}`);
       assert.equal(seen.body.template, "classic");
       assert.equal(seen.body.cv.email, asha.email);
-      for (const secret of ["mobileNo", "address", "password", "userName", "_id"]) {
+      for (const secret of ["phone", "address", "password", "userName", "_id"]) {
         assert.equal(secret in seen.body.cv, false, secret);
       }
 

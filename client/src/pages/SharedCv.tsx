@@ -2,18 +2,19 @@ import { useEffect, useState } from "react";
 import { Button, Result, Spin } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
 import { useParams } from "react-router-dom";
-import { getSharedCv } from "../api/client";
+import { emptyCv } from "shared";
+import { getSharedCv, messageOf } from "../api/client";
 import templates, { findTemplate } from "../templates";
 
 export default function SharedCv() {
-  const { shareId } = useParams();
-  const [shared, setShared] = useState(null);
-  const [error, setError] = useState(null);
+  const { shareId = "" } = useParams();
+  const [shared, setShared] = useState<Awaited<ReturnType<typeof getSharedCv>> | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getSharedCv(shareId)
       .then(setShared)
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(messageOf(err)));
   }, [shareId]);
 
   if (error) {
@@ -28,7 +29,7 @@ export default function SharedCv() {
         Print or save as PDF
       </Button>
       <div className="paper">
-        <Component cv={shared.cv} />
+        <Component cv={{ ...emptyCv, ...shared.cv }} />
       </div>
     </main>
   );

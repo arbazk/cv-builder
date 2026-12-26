@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ConfigProvider, Spin } from "antd";
 import { getToken } from "./api/client";
@@ -9,7 +9,7 @@ const Home = lazy(() => import("./pages/Home"));
 const Editor = lazy(() => import("./pages/Editor"));
 const SharedCv = lazy(() => import("./pages/SharedCv"));
 
-const Private = ({ children }) =>
+const Private = ({ children }: { children: ReactNode }) =>
   getToken() ? children : <Navigate to="/login" replace />;
 
 export default function App() {

@@ -2,10 +2,15 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Router, type Response } from "express";
 import jwt from "jsonwebtoken";
-import { readChanges, toOwner } from "../lib/cv";
+import { cvSchema, emptyCv } from "shared";
 import handle from "../middleware/handle";
 import verifyToken, { userIdOf } from "../middleware/verifyToken";
 import type { Store, User } from "../stores/types";
+
+// What the owner gets back: everything except the password hash.
+function toOwner({ password: _password, ...user }: User) {
+  return user;
+}
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
@@ -34,6 +39,7 @@ export default function userRoute(store: Store) {
       }
 
       await store.create({
+        ...emptyCv,
         userName,
         email,
         password: await bcrypt.hash(password, 10),
@@ -78,9 +84,13 @@ export default function userRoute(store: Store) {
   router.put(
     "/me",
     handle(async (req, res) => {
-      const result = readChanges(req.body);
-      if (result.error !== undefined) return res.status(400).json({ message: result.error });
-      sendUser(res, await store.update(userIdOf(res), result.changes));
+      // The schema drops every field it does not know, such as a password or another user's id.
+      const result = cvSchema.safeParse(req.body);
+      if (!result.success) {
+        const [{ path, message }] = result.error.issues;
+        return res.status(400).json({ message: `${path.join(" ")}: ${message}` });
+      }
+      sendUser(res, await store.update(userIdOf(res), result.data));
     })
   );
 
