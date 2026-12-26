@@ -31,13 +31,15 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 - **PDF with real text:** it looks exactly like the preview, and the text can be selected, searched and read by hiring software. Pages break between entries and lines, never through them.
 - **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts 12 hours. After ten wrong passwords, logging in is blocked for 15 minutes.
 
+![A copy of the CV for one job, with the skills from the job ad that it does and doesn't mention](docs/job-match.png)
+
 ## How it is built
 
 ```
 client/            React app
   src/pages/       one file per screen
   src/templates/   the three designs
-  src/utils/       job matching and loading data
+  src/utils/       undo, autosave, page breaks, the PDF, job match and the check
 shared/cv.ts       what a CV is, for both sides (Zod schema and types)
 server/            Express API
   routes/          accounts, CVs (needs a token) and shared CVs
