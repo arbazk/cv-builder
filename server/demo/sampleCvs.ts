@@ -40,6 +40,7 @@ export const mainCv: Cv = cvSchema.parse({
       description: "Built marketing sites and a small Node.js API for contact forms.",
     },
   ],
+  extras: [{ id: "languages", title: "Languages", text: "English, fluent\nPortuguese, native" }],
   projects: [
     {
       title: "Recipe planner",

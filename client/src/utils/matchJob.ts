@@ -71,7 +71,7 @@ function mentions(text: string, { name, words = [], exact }: Skill) {
 }
 
 function cvToText(cv: Partial<Cv>) {
-  const entries = (["skills", "experience", "projects", "education"] as const).flatMap<object | undefined>(
+  const entries = (["skills", "experience", "projects", "education", "extras"] as const).flatMap<object | undefined>(
     (field) => cv[field] || []
   );
   return [cv.summary, ...entries.flatMap((entry) => Object.values(entry || {}) as string[])]

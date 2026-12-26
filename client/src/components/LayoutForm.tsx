@@ -1,6 +1,6 @@
 import { Radio, Segmented, Switch } from "antd";
 import { accents, fonts, sectionsOf, textSizes, type Cv } from "shared";
-import { sectionTitles } from "../templates/parts";
+import { sectionTitle } from "../templates/parts";
 import type { ChangeCv } from "../utils/useCvEditor";
 import SortableList from "./SortableList";
 
@@ -51,15 +51,15 @@ export default function LayoutForm({ cv, onChange }: { cv: Cv; onChange: ChangeC
       <SortableList
         className="section-row"
         items={sections}
-        nameOf={({ id }) => sectionTitles[id]}
+        nameOf={({ id }) => sectionTitle(cv, id)}
         onMove={(moved) => onChange({ sections: moved })}
       >
         {({ id, hidden }) => (
           <>
-            <span>{sectionTitles[id]}</span>
+            <span>{sectionTitle(cv, id)}</span>
             <Switch
               size="small"
-              aria-label={`Show ${sectionTitles[id]}`}
+              aria-label={`Show ${sectionTitle(cv, id)}`}
               checked={!hidden}
               onChange={(shown) => show(id, shown)}
             />

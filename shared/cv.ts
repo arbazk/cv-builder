@@ -32,10 +32,14 @@ export const educationSchema = z.object({
 
 export const skillSchema = z.object({ id, name: line, level: line });
 
+// A section of their own, such as Certificates or Languages.
+export const extraSchema = z.object({ id, title: line, text: paragraph });
+
 // The order here is the order of a new CV.
 export const sectionIds = ["summary", "experience", "projects", "education", "skills"] as const;
 export const sectionSchema = z.object({
-  id: z.enum(sectionIds),
+  // One of the ids above, or the id of a section of their own.
+  id: z.string().max(40),
   hidden: z.boolean().default(false),
 });
 
@@ -74,6 +78,7 @@ export const cvSchema = z.object({
   projects: list(projectSchema),
   education: list(educationSchema),
   skills: list(skillSchema),
+  extras: list(extraSchema),
 });
 
 export type Cv = z.infer<typeof cvSchema>;
@@ -81,6 +86,7 @@ export type Experience = z.infer<typeof experienceSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type Education = z.infer<typeof educationSchema>;
 export type Section = z.infer<typeof sectionSchema>;
+export type Extra = z.infer<typeof extraSchema>;
 export type Skill = z.infer<typeof skillSchema>;
 
 export const emptyCv: Cv = cvSchema.parse({});
@@ -90,17 +96,25 @@ export type TemplateId = Cv["template"];
 // A CV as the API returns it to its owner.
 export type SavedCv = Cv & { id: string; updatedAt: string; shareId?: string };
 
-// Every section exactly once, in the owner's order. Ones the CV does not mention come last.
-export function sectionsOf({ sections }: Pick<Cv, "sections">): Section[] {
-  const saved = new Map(sections.map((section) => [section.id, section]));
-  const missing = sectionIds.filter((id) => !saved.has(id));
+// Every section exactly once, in the owner's order. Ones the order does not mention come last.
+export function sectionsOf({ sections, extras }: Pick<Cv, "sections" | "extras">): Section[] {
+  const ids: string[] = [...sectionIds, ...extras.map((extra) => extra.id)];
+  const saved = new Map(
+    sections.filter(({ id }) => ids.includes(id)).map((section) => [section.id, section])
+  );
+  const missing = ids.filter((id) => !saved.has(id));
   return [...saved.values(), ...missing.map((id) => ({ id, hidden: false }))];
 }
 
 // The CV as a reader sees it: what is in hidden sections is gone.
 export function withoutHidden(cv: Cv): Cv {
-  const hidden = sectionsOf(cv).filter((section) => section.hidden);
-  return { ...cv, ...Object.fromEntries(hidden.map(({ id }) => [id, emptyCv[id]])) };
+  const hidden = new Set(sectionsOf(cv).filter((section) => section.hidden).map(({ id }) => id));
+  const blank = sectionIds.filter((id) => hidden.has(id)).map((id) => [id, emptyCv[id]]);
+  return {
+    ...cv,
+    ...Object.fromEntries(blank),
+    extras: cv.extras.filter(({ id }) => !hidden.has(id)),
+  };
 }
 
 // A shared link can end up anywhere, so contact details at home, notes to yourself

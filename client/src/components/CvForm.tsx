@@ -93,6 +93,25 @@ const Skills = ({ cv, onChange }: Props) => (
   </>
 );
 
+const Own = ({ cv, onChange }: Props) => (
+  <>
+    <p className="hint">
+      For anything else, such as certificates, languages or awards. Put each one on the page where
+      you want it in Layout.
+    </p>
+    <EntryList
+      title="Your own sections"
+      addLabel="Add a section"
+      inputs={[
+        { key: "title", label: "Title, such as Languages" },
+        { key: "text", label: "One point per line", multiline: true },
+      ]}
+      entries={cv.extras}
+      onChange={(extras, field) => onChange({ extras }, field)}
+    />
+  </>
+);
+
 export default function CvForm(props: Props) {
   return (
     <Tabs
@@ -100,6 +119,7 @@ export default function CvForm(props: Props) {
         { key: "personal", label: "Personal", children: <Personal {...props} /> },
         { key: "work", label: "Work", children: <Work {...props} /> },
         { key: "skills", label: "Skills and education", children: <Skills {...props} /> },
+        { key: "own", label: "Own sections", children: <Own {...props} /> },
       ]}
     />
   );
