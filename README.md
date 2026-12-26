@@ -23,6 +23,7 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 - **A CV for each job:** keep several, and copy one to change it for a job. The original stays as it is.
 - **Live editor:** the CV changes as you type, in the Classic, Banner or Sidebar design.
 - **Your order:** drag jobs, projects, skills and whole sections, with the mouse or the keyboard. Hide a section without deleting it.
+- **Your look:** seven colours, three fonts and three text sizes.
 - **Autosave and undo:** changes save by themselves, and Ctrl + Z goes back up to 100 steps.
 - **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. The ad is saved with that CV.
 - **Share link:** a read-only page anyone can open, without your phone number, address or hidden sections. Each CV has its own link, and you can turn it off at any time.

@@ -41,10 +41,18 @@ export const sectionSchema = z.object({
 
 export const templateIds = ["classic", "banner", "sidebar"] as const;
 
+// Dark colours only, because the Sidebar design puts white text on them.
+export const accents = ["#26324b", "#1f4e8c", "#0f5e5a", "#2c5e36", "#7a2237", "#4b2f99", "#1f1f1f"] as const;
+export const fonts = ["Inter", "Roboto", "Noto Serif"] as const;
+export const textSizes = ["small", "normal", "large"] as const;
+
 export const cvSchema = z.object({
   // For the owner only, to tell their CVs apart.
   name: z.string().trim().min(1).max(100).default("My CV"),
   template: z.enum(templateIds).default("classic"),
+  accent: z.enum(accents).default(accents[0]),
+  font: z.enum(fonts).default("Inter"),
+  textSize: z.enum(textSizes).default("normal"),
   // The order of the sections, and which ones are left out.
   sections: list(sectionSchema),
   // The job ad this CV is written for.

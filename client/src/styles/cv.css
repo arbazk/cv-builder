@@ -1,22 +1,63 @@
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  src: url("../fonts/Inter-Regular.ttf");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 700;
+  src: url("../fonts/Inter-Bold.ttf");
+}
+@font-face {
+  font-family: "Roboto";
+  font-weight: 400;
+  src: url("../fonts/Roboto-Regular.ttf");
+}
+@font-face {
+  font-family: "Roboto";
+  font-weight: 700;
+  src: url("../fonts/Roboto-Bold.ttf");
+}
+@font-face {
+  font-family: "Noto Serif";
+  font-weight: 400;
+  src: url("../fonts/NotoSerif-Regular.ttf");
+}
+@font-face {
+  font-family: "Noto Serif";
+  font-weight: 700;
+  src: url("../fonts/NotoSerif-Bold.ttf");
+}
+
+/* CvPage sets the colour, font and text size. These are for a design shown without one. */
+:root {
+  --accent: #26324b;
+  --font: "Inter";
+  --text-size: 14px;
+}
+
 /* A CV is always 794px wide, which is A4 at 96 dots per inch. */
 .cv {
   width: 794px;
   padding: 48px;
   color: #2b303b;
   background: white;
-  font-size: 14px;
+  font-family: var(--font), sans-serif;
+  font-size: var(--text-size);
   line-height: 1.5;
   text-align: left;
   font-weight: 400;
 }
 .cv h1 {
   margin: 0;
-  font-size: 32px;
+  color: var(--accent);
+  font-size: 2.3em;
   line-height: 1.2;
 }
 .cv h2 {
   margin: 0 0 10px;
-  font-size: 17px;
+  color: var(--accent);
+  font-size: 1.2em;
 }
 .cv p,
 .cv ul {
@@ -84,7 +125,7 @@
   align-items: center;
   justify-content: space-between;
   padding-bottom: 20px;
-  border-bottom: 4px double #6b7280;
+  border-bottom: 4px double var(--accent);
 }
 .cv-banner h2 {
   padding: 6px 12px;
@@ -101,7 +142,7 @@
 .cv-sidebar aside {
   padding: 40px 24px;
   color: white;
-  background: #26324b;
+  background: var(--accent);
 }
 .cv-sidebar .cv-main {
   padding: 40px 36px;
@@ -109,6 +150,6 @@
 .cv-sidebar .cv-skills {
   display: block;
 }
-.cv-sidebar .cv-main h2 {
-  color: #26324b;
+.cv-sidebar aside h2 {
+  color: white;
 }

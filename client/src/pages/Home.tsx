@@ -7,6 +7,7 @@ import CopyDialog from "../components/CopyDialog";
 import CvCard from "../components/CvCard";
 import Header from "../components/Header";
 import templates from "../templates";
+import CvPage from "../templates/CvPage";
 import useLoad from "../utils/useLoad";
 
 export default function Home() {
@@ -58,7 +59,7 @@ export default function Home() {
             <h1>Start a new CV</h1>
             <p>Choose a design. You can change it at any time.</p>
             <div className="designs">
-              {templates.map(({ id, name, Component }) => (
+              {templates.map(({ id, name }) => (
                 <button
                   type="button"
                   className="design"
@@ -66,7 +67,7 @@ export default function Home() {
                   onClick={() => create({ template: id })}
                 >
                   <div className="design-preview" aria-hidden="true">
-                    <Component cv={cvs[0] || emptyCv} />
+                    <CvPage cv={{ ...(cvs[0] || emptyCv), template: id }} />
                   </div>
                   <span>{name}</span>
                 </button>
