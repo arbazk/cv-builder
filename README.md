@@ -24,7 +24,7 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 - **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. It runs in the browser, so the ad isn't sent anywhere.
 - **Share link:** a read-only page anyone can open, without your phone number or address. You can turn it off at any time.
 - **PDF and print:** Download PDF saves a picture of the page. Print, then "Save as PDF", gives a file with real text that hiring software can read.
-- **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts an hour.
+- **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts an hour. After ten wrong passwords, logging in is blocked for 15 minutes.
 
 ## How it is built
 
@@ -71,7 +71,6 @@ Some decisions behind it:
 
 ## Next steps
 
-- Limit how often someone can try to log in
 - Keep several versions of a CV for different jobs
 - Make Download PDF produce real text, like Print does
 

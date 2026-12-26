@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Router, type Response } from "express";
+import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { cvSchema, emptyCv } from "shared";
 import handle from "../middleware/handle";
@@ -48,8 +49,19 @@ export default function userRoute(store: Store) {
     })
   );
 
+  // Ten wrong passwords in 15 minutes from one address, then wait. A correct login does not count.
+  const slowDownGuessing = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many tries, please wait 15 minutes" },
+  });
+
   router.post(
     "/login",
+    slowDownGuessing,
     handle(async (req, res) => {
       const { userName, password } = req.body;
       const user =

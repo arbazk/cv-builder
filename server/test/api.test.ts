@@ -152,5 +152,15 @@ for (const setup of setups) {
       assert.equal((await call("GET", `/public/cv/${shareId}`)).status, 404);
       assert.equal((await call("GET", "/public/cv/undefined")).status, 404);
     });
+
+    // Last, because this address cannot log in afterwards.
+    test("stops password guessing after ten wrong tries", async () => {
+      const login = (password: string) =>
+        call("POST", "/user/login", { body: { userName: "asha", password } });
+      let tries = 0;
+      while ((await login("wrong-one")).status === 401) tries += 1;
+      assert.ok(tries <= 10, `${tries} tries`);
+      assert.equal((await login(asha.password)).status, 429);
+    });
   });
 }
