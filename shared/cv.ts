@@ -43,12 +43,29 @@ export const sectionSchema = z.object({
   hidden: z.boolean().default(false),
 });
 
-export const templateIds = ["classic", "banner", "sidebar"] as const;
+export const templateIds = [
+  "classic",
+  "banner",
+  "sidebar",
+  "modern",
+  "split",
+  "executive",
+  "ledger",
+  "compact",
+] as const;
 
-// Dark colours only, because the Sidebar design puts white text on them.
+// Dark colours only, because some designs put white text on them.
 export const accents = ["#26324b", "#1f4e8c", "#0f5e5a", "#2c5e36", "#7a2237", "#4b2f99", "#1f1f1f"] as const;
 export const fonts = ["Inter", "Roboto", "Noto Serif"] as const;
 export const textSizes = ["small", "normal", "large"] as const;
+
+// The greeting and the closing line are added by the design.
+export const letterSchema = z.object({
+  recipient: line,
+  company: line,
+  subject: line,
+  body: paragraph,
+});
 
 export const cvSchema = z.object({
   // For the owner only, to tell their CVs apart.
@@ -63,9 +80,13 @@ export const cvSchema = z.object({
   jobAd: z.string().max(20_000).default(""),
   firstName: line,
   lastName: line,
+  // The job title under the name.
+  headline: line,
   email: line,
   phone: line,
   website: line,
+  linkedin: line,
+  github: line,
   address: line,
   summary: paragraph,
   // A picture is stored as a data URL. Anything else, such as a link to another site, is refused.
@@ -79,6 +100,7 @@ export const cvSchema = z.object({
   education: list(educationSchema),
   skills: list(skillSchema),
   extras: list(extraSchema),
+  letter: letterSchema.prefault({}),
 });
 
 export type Cv = z.infer<typeof cvSchema>;
@@ -117,12 +139,13 @@ export function withoutHidden(cv: Cv): Cv {
   };
 }
 
-// A shared link can end up anywhere, so contact details at home, notes to yourself
-// and hidden sections never leave the server.
+// A shared link can end up anywhere, so contact details at home, notes to yourself,
+// the cover letter and hidden sections never leave the server.
 export const toPublicCv = (cv: Cv): Cv => ({
   ...withoutHidden(cv),
   phone: "",
   address: "",
   name: "",
   jobAd: "",
+  letter: emptyCv.letter,
 });

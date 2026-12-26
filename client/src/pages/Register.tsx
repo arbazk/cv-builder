@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { Button, Form, Input, message } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
-import { messageOf, register, type NewAccount } from "../api/client";
+import { login, messageOf, register, startSession, type NewAccount } from "../api/client";
+import nextPage from "../utils/nextPage";
+import useTitle from "../utils/useTitle";
 
 export default function Register() {
+  useTitle("Create an account");
   const navigate = useNavigate();
+  const { search } = useLocation();
   const [loading, setLoading] = useState(false);
 
   const createAccount = async ({ userName, email, password }: NewAccount) => {
     setLoading(true);
     try {
-      const { message: text } = await register({ userName, email, password });
-      message.success(text);
-      navigate("/login");
+      await register({ userName, email, password });
+      startSession(await login({ userName, password }));
+      navigate(nextPage(search));
     } catch (error) {
       message.error(messageOf(error));
       setLoading(false);
@@ -71,7 +75,7 @@ export default function Register() {
         </Button>
       </Form>
       <p>
-        Have an account? <Link to="/login">Log in</Link>
+        Have an account? <Link to={`/login${search}`}>Log in</Link>
       </p>
     </AuthCard>
   );

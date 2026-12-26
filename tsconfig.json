@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["client/src", "client/vite.config.ts", "server", "shared"]
+  "include": ["client/src", "client/e2e", "client/vite.config.ts", "server", "shared"]
 }

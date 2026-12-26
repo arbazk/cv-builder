@@ -1,14 +1,21 @@
 import { Radio, Segmented, Switch } from "antd";
 import { accents, fonts, sectionsOf, textSizes, type Cv } from "shared";
-import { sectionTitle } from "../templates/parts";
+import { useAccount } from "../account/AccountContext";
+import { ProTag, useUpgrade } from "../account/Upgrade";
+import { sectionTitle } from "../utils/outline";
 import type { ChangeCv } from "../utils/useCvEditor";
+import ChooseDesign from "./ChooseDesign";
 import SortableList from "./SortableList";
 
 const ACCENT_NAMES = ["Navy", "Blue", "Teal", "Green", "Burgundy", "Purple", "Black"];
 
 // How the CV looks, apart from what it says.
 export default function LayoutForm({ cv, onChange }: { cv: Cv; onChange: ChangeCv }) {
+  const { plan } = useAccount();
+  const upgrade = useUpgrade();
   const sections = sectionsOf(cv);
+  const setAccent = (accent: Cv["accent"]) =>
+    plan.colours || accent === accents[0] ? onChange({ accent }) : upgrade("This colour");
   const show = (id: string, shown: boolean) =>
     onChange({
       sections: sections.map((section) =>
@@ -18,8 +25,11 @@ export default function LayoutForm({ cv, onChange }: { cv: Cv; onChange: ChangeC
 
   return (
     <section className="layout-form">
-      <h3>Colour</h3>
-      <Radio.Group value={cv.accent} onChange={(event) => onChange({ accent: event.target.value })}>
+      <h3>Design</h3>
+      <ChooseDesign cv={cv} width={128} selected={cv.template} onChoose={(template) => onChange({ template })} />
+
+      <h3>Colour {!plan.colours && <ProTag />}</h3>
+      <Radio.Group value={cv.accent} onChange={(event) => setAccent(event.target.value)}>
         {accents.map((accent, index) => (
           <Radio key={accent} value={accent} aria-label={ACCENT_NAMES[index]}>
             <span className="swatch" style={{ background: accent }} title={ACCENT_NAMES[index]} />

@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 import type { Cv } from "shared";
-import templates from ".";
+import { findTemplate } from ".";
 
 const TEXT_SIZE = { small: "13px", normal: "14px", large: "15px" };
 
 // A CV in the design, colour, font and text size that its owner chose. cv.css reads these variables.
 export default function CvPage({ cv }: { cv: Cv }) {
-  const { Component } = templates.find(({ id }) => id === cv.template) || templates[0];
+  const { Component } = findTemplate(cv.template);
   const look = {
     "--accent": cv.accent,
     "--font": `"${cv.font}"`,

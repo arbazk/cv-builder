@@ -1,11 +1,20 @@
 import { StrictMode } from "react";
-import ReactDOM from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 import "./styles/app.css";
+import "./styles/site.css";
 import "./styles/cv.css";
 import App from "./App";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+const app = (
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
   </StrictMode>
 );
+
+// The build writes the public pages as complete HTML, and React takes them over as they are.
+if (root.hasChildNodes()) hydrateRoot(root, app);
+else createRoot(root).render(app);

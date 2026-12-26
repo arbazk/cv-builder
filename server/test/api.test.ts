@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import fs from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import os from "node:os";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import mongoose from "mongoose";
-import type { SavedCv } from "shared";
+import { cvSchema, type SavedCv } from "shared";
 import createApp from "../app";
+import { BillingError } from "../billing/billing";
+import choosePayments, { testPayments, type Payments } from "../billing/payments";
 import CvModel from "../models/CvModel";
+import OrderModel from "../models/OrderModel";
 import UserModel from "../models/UserModel";
 import createMemoryStore from "../stores/memoryStore";
 import mongoStore from "../stores/mongoStore";
@@ -27,7 +34,7 @@ if (process.env.TEST_MONGODB_URL) {
     open: async () => {
       // A database name of its own, so a test run can never touch real accounts.
       await mongoose.connect(process.env.TEST_MONGODB_URL!, { dbName: "cv-builder-test" });
-      for (const model of [UserModel, CvModel] as mongoose.Model<any>[]) {
+      for (const model of [UserModel, CvModel, OrderModel] as mongoose.Model<any>[]) {
         await model.init();
         await model.deleteMany({});
       }
@@ -36,6 +43,12 @@ if (process.env.TEST_MONGODB_URL) {
     close: () => mongoose.disconnect(),
   });
 }
+
+const start = async (options: Parameters<typeof createApp>[0]) => {
+  const server = createApp(options).listen(0);
+  await new Promise((resolve) => server.once("listening", () => resolve(null)));
+  return { server, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+};
 
 for (const setup of setups) {
   describe(setup.name, () => {
@@ -63,11 +76,22 @@ for (const setup of setups) {
     const newCv = async (token: string, body: object = {}): Promise<SavedCv> =>
       (await call("POST", "/cvs", { token, body })).body;
 
+    const givePro = async (userName: string, days = 30) => {
+      const ownerId = String((await store.findByUserName(userName))!._id);
+      const order = await store.createOrder({
+        ownerId, pass: "month", days, amount: 900, currency: "USD", provider: "test",
+      });
+      await store.payOrder(String(order._id), new Date(Date.now() + days * 86_400_000));
+    };
+    const join = async (userName: string) => {
+      const user = { userName, email: `${userName}@example.com`, password: "a-good-password" };
+      await call("POST", "/user/register", { body: user });
+      return (await call("POST", "/user/login", { body: user })).body.token as string;
+    };
+
     before(async () => {
       store = await setup.open();
-      server = createApp({ store }).listen(0);
-      await new Promise((resolve) => server.once("listening", () => resolve(null)));
-      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      ({ server, base } = await start({ store, payments: testPayments }));
     });
     after(async () => {
       server.close();
@@ -98,6 +122,8 @@ for (const setup of setups) {
       ashaToken = (await login(asha)).body.token;
       raviToken = (await login(ravi)).body.token;
       assert.ok(ashaToken && raviToken);
+      await givePro("asha");
+      await givePro("ravi");
       assert.equal((await login({ ...asha, password: "wrong-one" })).status, 401);
       assert.equal((await login({ userName: { $ne: null }, password: asha.password })).status, 401);
     });
@@ -105,6 +131,16 @@ for (const setup of setups) {
     test("needs a valid token", async () => {
       assert.equal((await call("GET", "/cvs")).status, 401);
       assert.equal((await call("POST", "/cvs", { token: "nope", body: {} })).status, 401);
+      for (const [method, path] of [
+        ["GET", "/user/me"],
+        ["PUT", "/user/password"],
+        ["DELETE", "/user/me"],
+        ["POST", "/billing/checkout"],
+        ["GET", "/billing/orders/1"],
+        ["POST", "/billing/orders/1/test-pay"],
+      ]) {
+        assert.equal((await call(method, path)).status, 401, `${method} ${path}`);
+      }
     });
 
     test("creates, reads, saves and deletes a CV", async () => {
@@ -208,6 +244,137 @@ for (const setup of setups) {
       assert.equal((await call("GET", "/public/cv/undefined")).status, 404);
     });
 
+    test("the server enforces the free plan, and Pro lifts it", async () => {
+      const token = await join("lena");
+      const plan = async () => (await call("GET", "/user/me", { token })).body.plan;
+      assert.equal(await plan(), "free");
+      assert.equal((await call("POST", "/cvs", { token, body: { template: "modern" } })).status, 402);
+      const cv = await newCv(token);
+      assert.equal((await call("POST", "/cvs", { token, body: {} })).status, 402);
+
+      const put = async (body: object) =>
+        (await call("PUT", `/cvs/${cv.id}`, { token, body: { ...cv, ...body } })).status;
+      const proOnly = [{ template: "executive" }, { accent: "#7a2237" }, { letter: { body: "Hello" } }];
+      for (const body of proOnly) assert.equal(await put(body), 402, JSON.stringify(body));
+      assert.equal(await put({ firstName: "Lena", template: "sidebar", font: "Roboto" }), 200);
+      assert.equal((await call("POST", `/cvs/${cv.id}/share`, { token })).status, 402);
+
+      await givePro("lena");
+      assert.equal(await plan(), "pro");
+      for (const body of proOnly) assert.equal(await put(body), 200, JSON.stringify(body));
+      assert.equal((await call("POST", `/cvs/${cv.id}/share`, { token })).status, 200);
+    });
+
+    test("when Pro ends, nothing made with it is lost", async () => {
+      const token = await join("omar");
+      await givePro("omar", -1);
+      const ownerId = String((await store.findByUserName("omar"))!._id);
+      const made = await store.createCv(ownerId, cvSchema.parse({ template: "modern", accent: "#7a2237" }));
+      await store.setShareId(ownerId, String(made._id), "omar-link");
+      const path = `/cvs/${made._id}`;
+      const cv = (await call("GET", path, { token })).body;
+      assert.equal((await call("PUT", path, { token, body: { ...cv, firstName: "Omar" } })).status, 200);
+      assert.equal((await call("PUT", path, { token, body: { ...cv, template: "split" } })).status, 402);
+      assert.equal((await call("GET", "/public/cv/omar-link")).body.firstName, "Omar");
+    });
+
+    test("Pro keeps up to 30 CVs", async () => {
+      const token = await join("many");
+      await givePro("many");
+      for (let count = 0; count < 30; count += 1) await newCv(token);
+      assert.equal((await call("POST", "/cvs", { token, body: {} })).status, 409);
+    });
+
+    test("buying a pass gives Pro once, and a second pass adds to the first", async () => {
+      const token = await join("nina");
+      const buy = (pass: string) => call("POST", "/billing/checkout", { token, body: { pass, amount: 1 } });
+      const daysLeft = async () => {
+        const { proUntil } = (await call("GET", "/user/me", { token })).body;
+        return proUntil ? Math.round((Date.parse(proUntil) - Date.now()) / 86_400_000) : 0;
+      };
+      assert.equal((await buy("forever")).status, 400);
+      const id = (await buy("month")).body.url.split("/").pop();
+      const order = (await call("GET", `/billing/orders/${id}`, { token })).body;
+      assert.deepEqual(order, { id, days: 30, amount: 900, currency: "USD", status: "pending" });
+      assert.equal(await daysLeft(), 0);
+
+      const pay = (as: string, order = id) => call("POST", `/billing/orders/${order}/test-pay`, { token: as });
+      assert.equal((await pay(raviToken)).status, 404);
+      assert.equal((await call("GET", `/billing/orders/${id}`, { token: raviToken })).status, 404);
+      assert.equal((await pay(token, "not-an-id")).status, 404);
+      assert.equal((await pay(token)).status, 204);
+      assert.equal(await daysLeft(), 30);
+      await pay(token);
+      assert.equal(await daysLeft(), 30);
+      await pay(token, (await buy("year")).body.url.split("/").pop());
+      assert.equal(await daysLeft(), 395);
+    });
+
+    test("a payment message needs a valid signature and the right amount", async () => {
+      // A provider with the shape of a real one, signing with a shared secret.
+      const sign = (text: string | Buffer) => createHmac("sha256", "secret").update(text).digest("hex");
+      const signed: Payments = {
+        name: "signed",
+        createCheckout: async ({ order }) => ({ url: `https://pay.example/${order._id}` }),
+        readWebhook: async (body, headers) => {
+          if (headers["x-signature"] !== sign(body)) throw new BillingError(400, "Bad signature");
+          return JSON.parse(String(body));
+        },
+      };
+      const shop = await start({ store, payments: signed });
+      try {
+        const post = (path: string, body: string, headers: Record<string, string>) =>
+          fetch(`${shop.base}/api/billing${path}`, { method: "POST", body, headers });
+        const auth = { Authorization: `Bearer ${raviToken}`, "Content-Type": "application/json" };
+        const { url } = (await (await post("/checkout", '{"pass":"year"}', auth)).json()) as { url: string };
+        const orderId = url.split("/").pop()!;
+        const status = async () => (await store.findOrder(orderId))!.status;
+        const send = async (payment: object, signature?: string) => {
+          const text = JSON.stringify(payment);
+          return (await post("/webhook", text, { "x-signature": signature || sign(text) })).status;
+        };
+        const right = { orderId, amount: 2900, currency: "USD" };
+        assert.equal(await send(right, "forged"), 400);
+        assert.equal(await send({ ...right, amount: 1 }), 400);
+        assert.equal(await send({ ...right, currency: "INR" }), 400);
+        assert.equal((await post(`/orders/${orderId}/test-pay`, "{}", auth)).status, 404);
+        assert.equal(await status(), "pending");
+        assert.equal(await send(right), 200);
+        assert.equal(await send(right), 200);
+        assert.equal(await status(), "paid");
+      } finally {
+        shop.server.close();
+      }
+    });
+
+    test("changes a password only with the current one", async () => {
+      const token = await join("petra");
+      const change = async (password: string, newPassword: string) =>
+        (await call("PUT", "/user/password", { token, body: { password, newPassword } })).status;
+      assert.equal(await change("wrong-one", "another-password"), 403);
+      assert.equal(await change("a-good-password", "short"), 400);
+      assert.equal(await change("a-good-password", "another-password"), 204);
+      const login = async (password: string) =>
+        (await call("POST", "/user/login", { body: { userName: "petra", password } })).status;
+      assert.equal(await login("a-good-password"), 401);
+      assert.equal(await login("another-password"), 200);
+    });
+
+    test("deletes an account together with its CVs and links", async () => {
+      const token = await join("leo");
+      await givePro("leo");
+      const cv = await newCv(token);
+      const { shareId } = (await call("POST", `/cvs/${cv.id}/share`, { token })).body;
+      const leave = async (password: string) =>
+        (await call("DELETE", "/user/me", { token, body: { password } })).status;
+      assert.equal(await leave("wrong-one"), 403);
+      assert.equal(await leave("a-good-password"), 204);
+      assert.equal((await call("GET", `/public/cv/${shareId}`)).status, 404);
+      assert.equal((await call("GET", "/user/me", { token })).status, 401);
+      assert.equal((await call("POST", "/cvs", { token, body: {} })).status, 401);
+      assert.ok((await call("GET", "/cvs", { token: raviToken })).body.length > 0);
+    });
+
     // Last, because this address cannot log in afterwards.
     test("stops password guessing after ten wrong tries", async () => {
       const login = (password: string) =>
@@ -219,3 +386,52 @@ for (const setup of setups) {
     });
   });
 }
+
+test("payments are off by default, and the test checkout is refused in production", () => {
+  assert.equal(choosePayments({}), null);
+  assert.equal(choosePayments({ PAYMENT_PROVIDER: "test" }), testPayments);
+  assert.throws(() => choosePayments({ PAYMENT_PROVIDER: "test", NODE_ENV: "production" }));
+  assert.throws(() => choosePayments({ PAYMENT_PROVIDER: "typo" }));
+});
+
+test("serves public pages, app pages, the sitemap and a real 404", async () => {
+  const clientBuild = fs.mkdtempSync(path.join(os.tmpdir(), "cv-site-"));
+  const write = (name: string, text: string) => fs.writeFileSync(path.join(clientBuild, name), text);
+  write("app.html", "APP");
+  write("home.html", 'HOME <link href="__SITE_URL__/">');
+  write("pricing.html", "PRICING");
+  write("pages.json", '[{"path":"/","file":"home.html"},{"path":"/pricing","file":"pricing.html"}]');
+  const { server, base } = await start({
+    store: createMemoryStore(),
+    clientBuild,
+    siteUrl: "https://cv.example",
+    isHealthy: () => false,
+  });
+  const get = async (url: string) => {
+    const res = await fetch(base + url, { redirect: "manual" });
+    return { status: res.status, headers: res.headers, text: await res.text() };
+  };
+  try {
+    const home = await get("/");
+    assert.equal(home.text, 'HOME <link href="https://cv.example/">');
+    assert.equal(home.headers.get("x-robots-tag"), null);
+    assert.ok(home.headers.get("content-security-policy"));
+    const slash = await get("/pricing/");
+    assert.deepEqual([slash.status, slash.headers.get("location")], [301, "/pricing"]);
+
+    for (const url of ["/login", "/dashboard", "/edit/abc", "/cv/abc"]) {
+      const page = await get(url);
+      assert.deepEqual([page.status, page.text], [200, "APP"], url);
+      assert.equal(page.headers.get("x-robots-tag"), "noindex", url);
+    }
+    assert.equal((await get("/no-such-page")).status, 404);
+    assert.equal((await get("/api/no-such-thing")).status, 404);
+    assert.match((await get("/sitemap.xml")).text, /<loc>https:\/\/cv\.example\/pricing<\/loc>/);
+    assert.match((await get("/robots.txt")).text, /Sitemap: https:\/\/cv\.example\/sitemap\.xml/);
+    // The host stops sending visitors to a copy that has lost its database.
+    assert.equal((await get("/api/health")).status, 503);
+  } finally {
+    server.close();
+    fs.rmSync(clientBuild, { recursive: true });
+  }
+});

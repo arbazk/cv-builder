@@ -2,7 +2,7 @@ import { Button, Popconfirm, Tag } from "antd";
 import { CopyOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import type { SavedCv } from "shared";
-import CvPage from "../templates/CvPage";
+import CvPicture from "../templates/CvPicture";
 
 type Props = { cv: SavedCv; onCopy: () => void; onDelete: () => void };
 
@@ -10,9 +10,7 @@ export default function CvCard({ cv, onCopy, onDelete }: Props) {
   return (
     <article className="cv-card">
       <Link to={`/edit/${cv.id}`} className="design">
-        <div className="design-preview" aria-hidden="true">
-          <CvPage cv={cv} />
-        </div>
+        <CvPicture cv={cv} width={270} />
         <span>{cv.name}</span>
       </Link>
       <p className="hint">

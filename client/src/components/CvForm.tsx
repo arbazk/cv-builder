@@ -6,10 +6,21 @@ import EntryList from "./EntryList";
 import PhotoInput from "./PhotoInput";
 import TextField from "./TextField";
 
+type TextKey =
+  | "firstName"
+  | "lastName"
+  | "headline"
+  | "email"
+  | "phone"
+  | "website"
+  | "linkedin"
+  | "github"
+  | "address"
+  | "summary";
 type Props = { cv: Cv; onChange: ChangeCv };
 
 function Personal({ cv, onChange }: Props) {
-  const field = (key: "firstName" | "lastName" | "email" | "phone" | "website" | "address" | "summary") => ({
+  const field = (key: TextKey) => ({
     id: key,
     value: cv[key],
     onChange: (value: string) => onChange({ [key]: value }, key),
@@ -19,6 +30,7 @@ function Personal({ cv, onChange }: Props) {
     <div className="personal">
       <TextField label="First name" {...field("firstName")} />
       <TextField label="Last name" {...field("lastName")} />
+      <TextField label="Job title" {...field("headline")} />
       <TextField
         label="Email"
         {...field("email")}
@@ -27,6 +39,8 @@ function Personal({ cv, onChange }: Props) {
       <TextField label="Mobile number" {...field("phone")} />
       <TextField label="Portfolio link" {...field("website")} />
       <TextField label="Address" {...field("address")} />
+      <TextField label="LinkedIn link" {...field("linkedin")} />
+      <TextField label="GitHub link" {...field("github")} />
       <TextField label="Summary" multiline {...field("summary")} />
       <div className="field wide">
         <span>Picture</span>

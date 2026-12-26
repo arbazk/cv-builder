@@ -6,7 +6,7 @@ import notoSerifRegular from "../fonts/NotoSerif-Regular.ttf?url";
 import robotoBold from "../fonts/Roboto-Bold.ttf?url";
 import robotoRegular from "../fonts/Roboto-Regular.ttf?url";
 import type { Cv } from "shared";
-import { PAGE_HEIGHT, pagesFor } from "./paginate";
+import { PAGE_HEIGHT, atFullSize, pagesFor } from "./paginate";
 import textLines from "./textLines";
 
 // Draws the CV on the screen into a PDF, with text that can be selected, searched and read by
@@ -66,7 +66,11 @@ export default async function makePdf(page: HTMLElement, cv: Cv) {
   await addFonts(pdf, cv.font);
   const name = `${cv.firstName} ${cv.lastName}`.trim();
   pdf.setProperties({ title: `${name || "My"} CV`, author: name });
+  atFullSize(page, () => draw(pdf, page, cv));
+  return pdf;
+}
 
+function draw(pdf: jsPDF, page: HTMLElement, cv: Cv) {
   const origin = page.getBoundingClientRect();
   const pages = pagesFor(origin.height);
   while (pdf.getNumberOfPages() < pages) pdf.addPage();
@@ -110,7 +114,7 @@ export default async function makePdf(page: HTMLElement, cv: Cv) {
   const drawBullet = (item: HTMLElement, style: CSSStyleDeclaration) => {
     const lineHeight = parseFloat(style.lineHeight);
     const rect = item.getBoundingClientRect();
-    const { x, y } = locate(new DOMRect(rect.left, rect.top, 0, lineHeight));
+    const { x, y } = locate(new DOMRect(rect.left, rect.top + parseFloat(style.paddingTop), 0, lineHeight));
     pdf.setFillColor(...rgb(style.color));
     pdf.circle(x - 14, y + lineHeight / 2 + 1, 2.3, "F");
   };
@@ -160,7 +164,4 @@ export default async function makePdf(page: HTMLElement, cv: Cv) {
       `The PDF fonts have no ${[...missing].slice(0, 5).join(" ")}. Use Print and choose "Save as PDF" instead.`
     );
   }
-  return pdf;
 }
-
-export const pdfName = (cv: Cv) => `${`${cv.firstName} ${cv.lastName}`.trim() || "My"} CV.pdf`;
