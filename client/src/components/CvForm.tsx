@@ -1,13 +1,12 @@
 import { Tabs } from "antd";
 import type { Cv } from "shared";
+import { looksLikeEmail } from "../utils/links";
 import type { ChangeCv } from "../utils/useCvEditor";
 import EntryList from "./EntryList";
 import PhotoInput from "./PhotoInput";
 import TextField from "./TextField";
 
 type Props = { cv: Cv; onChange: ChangeCv };
-
-const looksLikeEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text);
 
 function Personal({ cv, onChange }: Props) {
   const field = (key: "firstName" | "lastName" | "email" | "phone" | "website" | "address" | "summary") => ({

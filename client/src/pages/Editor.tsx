@@ -1,18 +1,17 @@
-import { useState } from "react";
-import { Alert, Button, Input, Segmented, Spin, Tabs } from "antd";
+import { useRef, useState } from "react";
+import { Alert, Button, Input, Segmented, Spin, Tabs, message } from "antd";
 import { DownloadOutlined, PrinterOutlined, RedoOutlined, UndoOutlined } from "@ant-design/icons";
 import { useParams } from "react-router-dom";
-import { Margin, usePDF } from "react-to-pdf";
 import type { SavedCv } from "shared";
-import { getCv } from "../api/client";
+import { getCv, messageOf } from "../api/client";
 import CvForm from "../components/CvForm";
 import Header from "../components/Header";
 import JobMatch from "../components/JobMatch";
 import LayoutForm from "../components/LayoutForm";
+import Paper from "../components/Paper";
 import SaveStatus from "../components/SaveStatus";
 import ShareButton from "../components/ShareButton";
 import templates from "../templates";
-import CvPage from "../templates/CvPage";
 import useCvEditor from "../utils/useCvEditor";
 import useLoad from "../utils/useLoad";
 
@@ -35,10 +34,22 @@ export default function EditorPage() {
 function Editor({ saved }: { saved: SavedCv }) {
   const { cv, change, undo, redo, canUndo, canRedo, status, saveNow } = useCvEditor(saved);
   const [shareId, setShareId] = useState(saved.shareId);
-  const { toPDF, targetRef } = usePDF({
-    filename: `${[cv.firstName, cv.lastName].filter(Boolean).join(" ") || "My"} CV.pdf`,
-    page: { format: "A4", margin: Margin.NONE },
-  });
+  const [makingPdf, setMakingPdf] = useState(false);
+  const paper = useRef<HTMLDivElement>(null);
+
+  const downloadPdf = async () => {
+    setMakingPdf(true);
+    try {
+      // Loaded only when it is needed, because it is large.
+      const { default: makePdf, pdfName } = await import("../utils/makePdf");
+      const pdf = await makePdf(paper.current!.querySelector<HTMLElement>(".cv")!, cv);
+      pdf.save(pdfName(cv));
+    } catch (err) {
+      message.error(messageOf(err), 8);
+    } finally {
+      setMakingPdf(false);
+    }
+  };
 
   return (
     <>
@@ -65,7 +76,7 @@ function Editor({ saved }: { saved: SavedCv }) {
           <Button icon={<PrinterOutlined />} onClick={() => window.print()}>
             Print
           </Button>
-          <Button type="primary" icon={<DownloadOutlined />} onClick={() => toPDF()}>
+          <Button type="primary" icon={<DownloadOutlined />} loading={makingPdf} onClick={downloadPdf}>
             Download PDF
           </Button>
         </div>
@@ -86,9 +97,7 @@ function Editor({ saved }: { saved: SavedCv }) {
           />
         </div>
         <div className="editor-preview">
-          <div className="paper" ref={targetRef}>
-            <CvPage cv={cv} />
-          </div>
+          <Paper cv={cv} paperRef={paper} />
         </div>
       </div>
     </>

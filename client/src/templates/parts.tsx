@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import { sectionsOf, type Cv, type sectionIds } from "shared";
+import { looksLikeEmail, toLink } from "../utils/links";
 
 type WithCv = { cv: Cv };
 
@@ -129,11 +130,31 @@ const Skills = ({ cv }: WithCv) => (
   </Section>
 );
 
+const ContactLink = ({ href, children }: { href?: string; children: string }) =>
+  href ? (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  ) : (
+    children
+  );
+
 export const Contact = ({ cv }: WithCv) => (
   <address className="cv-contact">
-    {[cv.email, cv.phone, cv.address, cv.website].filter(Boolean).map((line) => (
-      <div key={line}>{line}</div>
-    ))}
+    {cv.email && (
+      <div>
+        <ContactLink href={looksLikeEmail(cv.email) ? `mailto:${cv.email}` : undefined}>
+          {cv.email}
+        </ContactLink>
+      </div>
+    )}
+    {cv.phone && <div>{cv.phone}</div>}
+    {cv.address && <div>{cv.address}</div>}
+    {cv.website && (
+      <div>
+        <ContactLink href={toLink(cv.website)}>{cv.website}</ContactLink>
+      </div>
+    )}
   </address>
 );
 

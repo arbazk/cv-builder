@@ -2,7 +2,7 @@ import { Button, Result, Spin } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
 import { useParams } from "react-router-dom";
 import { getSharedCv } from "../api/client";
-import CvPage from "../templates/CvPage";
+import Paper from "../components/Paper";
 import useLoad from "../utils/useLoad";
 
 export default function SharedCv() {
@@ -19,9 +19,7 @@ export default function SharedCv() {
       <Button className="no-print" icon={<PrinterOutlined />} onClick={() => window.print()}>
         Print or save as PDF
       </Button>
-      <div className="paper">
-        <CvPage cv={cv} />
-      </div>
+      <Paper cv={cv} />
     </main>
   );
 }

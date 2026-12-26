@@ -179,10 +179,21 @@ body {
   overflow-x: auto;
 }
 .paper {
+  position: relative;
   width: 794px;
   min-height: 1122px;
   background: white;
   box-shadow: 0 1px 8px rgb(0 0 0 / 15%);
+}
+.page-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding: 2px 8px;
+  border-top: 1px dashed var(--brand);
+  color: var(--brand);
+  font-size: 11px;
+  text-align: right;
 }
 .personal {
   display: grid;
