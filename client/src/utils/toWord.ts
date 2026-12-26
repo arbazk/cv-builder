@@ -13,7 +13,7 @@ import {
 import type { Cv } from "shared";
 import { contactLink } from "../templates/parts";
 import outline, { contactsOf, fullName, linesOf, type Entry, type OutlineSection } from "./outline";
-import { skillText } from "./toText";
+import { factText, skillText } from "./toText";
 
 // A Word file with real headings and lists, so it can be edited and read by hiring software.
 // Import this only when someone asks for it, because the docx library is large.
@@ -55,6 +55,7 @@ const section = (part: OutlineSection, color: string) => [
   ...linesOf(part.text).map(plain),
   ...points(part.points),
   ...(part.skills ? [plain(part.skills.map(skillText).join(", "))] : []),
+  ...(part.facts || []).map((fact) => plain(factText(fact))),
   ...(part.entries || []).flatMap(entry),
 ];
 

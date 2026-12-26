@@ -20,6 +20,9 @@ const FONT_FILES: Record<Cv["font"], { normal: string; bold: string }> = {
 };
 const PHOTO_SCALE = 3;
 
+// The browser can still print these letters, with the fonts of the device.
+export class MissingLetters extends Error {}
+
 async function readBase64(url: string) {
   const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
   let binary = "";
@@ -43,18 +46,38 @@ function baselineOf(style: CSSStyleDeclaration) {
   return up / (up + down);
 }
 
-// The picture as the design shows it: filled, centred and cut to a circle.
-function roundPhoto(image: HTMLImageElement, size: number) {
+// The rounding of the corners, which CSS gives in pixels or as a part of the size.
+function radiusOf({ borderTopLeftRadius: radius }: CSSStyleDeclaration, { width, height }: DOMRect) {
+  const half = Math.min(width, height) / 2;
+  return Math.min(half, radius.endsWith("%") ? (parseFloat(radius) / 50) * half : parseFloat(radius));
+}
+
+// The photo as the design shows it: its shape, its border, and the part of it that fits.
+function drawPhoto(image: HTMLImageElement, rect: DOMRect, style: CSSStyleDeclaration) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size * PHOTO_SCALE;
+  canvas.width = rect.width * PHOTO_SCALE;
+  canvas.height = rect.height * PHOTO_SCALE;
   const context = canvas.getContext("2d")!;
-  const radius = canvas.width / 2;
-  context.arc(radius, radius, radius, 0, 2 * Math.PI);
+  context.scale(PHOTO_SCALE, PHOTO_SCALE);
+
+  const radius = radiusOf(style, rect);
+  const border = parseFloat(style.borderTopWidth);
+  if (border > 0) {
+    context.roundRect(0, 0, rect.width, rect.height, radius);
+    context.fillStyle = style.borderTopColor;
+    context.fill();
+    context.beginPath();
+  }
+  const [width, height] = [rect.width - 2 * border, rect.height - 2 * border];
+  context.roundRect(border, border, width, height, Math.max(0, radius - border));
   context.clip();
-  const scale = canvas.width / Math.min(image.naturalWidth, image.naturalHeight);
-  const [width, height] = [image.naturalWidth * scale, image.naturalHeight * scale];
-  context.drawImage(image, radius - width / 2, radius - height / 2, width, height);
-  return canvas.toDataURL("image/png");
+
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const [fullWidth, fullHeight] = [image.naturalWidth * scale, image.naturalHeight * scale];
+  const [left, top] = style.objectPosition.split(" ").map((part) => parseFloat(part) / 100);
+  context.drawImage(image, border + (width - fullWidth) * left, border + (height - fullHeight) * top, fullWidth, fullHeight);
+  // Round corners need PNG. JPEG is much smaller for the rest.
+  return radius > 0 ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.92);
 }
 
 const visible = (color: string) => color !== "transparent" && !/, 0\)$/.test(color);
@@ -100,7 +123,14 @@ function draw(pdf: jsPDF, page: HTMLElement, cv: Cv) {
   const drawBox = (element: HTMLElement, style: CSSStyleDeclaration) => {
     const rect = element.getBoundingClientRect();
     const [x, top] = [rect.left - origin.left, rect.top - origin.top];
-    if (visible(style.backgroundColor)) fill(style.backgroundColor, x, top, rect.width, rect.height);
+    const radius = radiusOf(style, rect);
+    if (visible(style.backgroundColor) && radius > 0) {
+      const place = locate(rect);
+      pdf.setFillColor(...rgb(style.backgroundColor));
+      pdf.roundedRect(place.x, place.y, rect.width, rect.height, radius, radius, "F");
+    } else if (visible(style.backgroundColor)) {
+      fill(style.backgroundColor, x, top, rect.width, rect.height);
+    }
 
     const border = parseFloat(style.borderBottomWidth);
     if (border > 0 && style.borderBottomStyle !== "none") {
@@ -150,7 +180,9 @@ function draw(pdf: jsPDF, page: HTMLElement, cv: Cv) {
     } else if (node instanceof HTMLImageElement) {
       const rect = node.getBoundingClientRect();
       const { x, y } = locate(rect);
-      pdf.addImage(roundPhoto(node, rect.width), "PNG", x, y, rect.width, rect.height);
+      const photo = drawPhoto(node, rect, getComputedStyle(node));
+      const format = photo.startsWith("data:image/png") ? "PNG" : "JPEG";
+      pdf.addImage(photo, format, x, y, rect.width, rect.height);
     } else if (node instanceof HTMLElement) {
       const style = getComputedStyle(node);
       drawBox(node, style);
@@ -159,9 +191,5 @@ function draw(pdf: jsPDF, page: HTMLElement, cv: Cv) {
     }
   }
 
-  if (missing.size > 0) {
-    throw new Error(
-      `The PDF fonts have no ${[...missing].slice(0, 5).join(" ")}. Use Print and choose "Save as PDF" instead.`
-    );
-  }
+  if (missing.size > 0) throw new MissingLetters([...missing].slice(0, 5).join(" "));
 }

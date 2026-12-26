@@ -44,6 +44,36 @@ const templateAdvice: Record<TemplateId, Advice> = {
     goodFor: "Online application forms and hiring software, and long careers that have to fit on two pages.",
     thinkAgain: "Your CV fills less than half a page. A design with more space will look more complete.",
   },
+  portrait: {
+    intro: "A large photo fills the top of a dark column, with your contact details and skills below it.",
+    goodFor: "Hospitality, sales, aviation and client-facing jobs, in countries where a photo is expected.",
+    thinkAgain: "You have no good portrait at hand. A blurred or cropped holiday photo does more harm at this size.",
+  },
+  boardroom: {
+    intro: "A dark header with your name in large letters, and your photo set right up to the edge of the page.",
+    goodFor: "Directors, consultants and senior managers who want a confident first page.",
+    thinkAgain: "The employer asks for a plain CV. The header is the point of this design.",
+  },
+  profile: {
+    intro: "Your photo in a white frame on a band of colour. Skills and education get a narrow column of their own.",
+    goodFor: "Project managers, analysts and engineers with experience and skills to show side by side.",
+    thinkAgain: "You upload the CV to an old hiring system. Two columns can confuse those, so use Compact there.",
+  },
+  timeline: {
+    intro: "Your years run down the left side of a line, so a reader sees at a glance how your career grew.",
+    goodFor: "Careers that grew step by step, or a change of direction you want to show openly.",
+    thinkAgain: "You have gaps you would rather explain in person. A timeline makes them easy to spot.",
+  },
+  studio: {
+    intro: "A soft grey header with a rounded photo, headings on small blocks of colour, and skills as tags.",
+    goodFor: "Designers, marketers and product people who want something friendly that still reads quickly.",
+    thinkAgain: "You apply in law or banking. Heritage is closer to what they expect.",
+  },
+  heritage: {
+    intro: "Everything is centred under a framed portrait and a double line. With Noto Serif it looks like print.",
+    goodFor: "Law, academia, diplomacy, banking and other fields where a formal CV is the norm.",
+    thinkAgain: "You apply to a young company. Studio or Modern will feel closer to them.",
+  },
 };
 
 export default templateAdvice;

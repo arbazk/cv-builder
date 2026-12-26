@@ -13,9 +13,14 @@ export const homeQuestions: Question[] = [
       "The PDF contains real text, with your name first, and you can also download a plain text version. The Check tab shows you the text that software gets. No tool can promise how every hiring system will read a file.",
   },
   {
+    question: "Should I put a photo on my CV?",
+    answer:
+      "It depends on the country. A photo is usual in Germany and in the Gulf states, and employers in the UK, the US and Canada mostly prefer a CV without one. Every design works both ways, and adding a photo is free. If the job ad says something about it, follow the ad.",
+  },
+  {
     question: "Who can see my CV?",
     answer:
-      "Only you, unless you create a share link. A shared CV leaves out your phone number, your address, your cover letter and any section you have hidden, and you can turn the link off at any time.",
+      "Only you, unless you create a share link. A shared CV leaves out your phone number, your address, your cover letter, and any section you have hidden or marked to be left out, and you can turn the link off at any time.",
   },
   {
     question: "Can I delete everything?",

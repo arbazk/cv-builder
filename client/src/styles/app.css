@@ -272,6 +272,15 @@ body {
 .wide {
   grid-column: 1 / -1;
 }
+.field .hint,
+.hint.wide {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.next-step {
+  display: block;
+  margin-top: 24px;
+}
 .list-field {
   margin-bottom: 28px;
 }
@@ -338,19 +347,96 @@ body {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.section-row > span {
+.section-row > .ant-input {
   flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+}
+.own-section {
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ground);
+}
+.own-section-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.own-section-head .field {
+  flex: 1;
+  min-width: 0;
+}
+.own-section-head .ant-input {
+  font-weight: 600;
+}
+.own-section .list-field {
+  margin-bottom: 0;
+}
+.own-section .list-entry {
+  background: white;
+}
+.own-section > .ant-checkbox-wrapper {
+  margin-top: 12px;
+}
+.section-group h4 {
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.section-group > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.example-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.example-list button {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.example-list button:hover,
+.example-list button:focus-visible {
+  border-color: var(--brand);
+}
+.example-list span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
 }
 .photo-input {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
-.photo-input img {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+.photo-input img,
+.no-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
   object-fit: cover;
+  object-position: 50% 30%;
+}
+.no-photo {
+  justify-content: center;
+  color: var(--muted);
+  background: var(--ground);
+  font-size: 30px;
+}
+.photo-input .hint {
+  margin: 6px 0 0;
+  font-size: 13px;
 }
 .match-result {
   margin: 16px 0 0;
@@ -433,6 +519,26 @@ body {
   .personal,
   .list-entry {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* An iPhone zooms into boxes with smaller text. */
+  .editor-form .ant-input,
+  .auth .ant-input {
+    font-size: 16px;
+  }
+  .next-step {
+    width: 100%;
+  }
+  .own-section-head {
+    flex-wrap: wrap;
+  }
+  .own-section-head .field {
+    flex-basis: 100%;
+  }
+  .own-section-head .ant-select {
+    flex: 1;
+  }
+  .section-group .ant-btn {
+    height: 36px;
   }
 }
 

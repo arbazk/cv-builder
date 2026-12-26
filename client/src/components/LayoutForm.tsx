@@ -1,8 +1,8 @@
-import { Radio, Segmented, Switch } from "antd";
+import { Input, Radio, Segmented, Switch } from "antd";
 import { accents, fonts, sectionsOf, textSizes, type Cv } from "shared";
 import { useAccount } from "../account/AccountContext";
 import { ProTag, useUpgrade } from "../account/Upgrade";
-import { sectionTitle } from "../utils/outline";
+import { sectionTitle, usualTitle } from "../utils/outline";
 import type { ChangeCv } from "../utils/useCvEditor";
 import ChooseDesign from "./ChooseDesign";
 import SortableList from "./SortableList";
@@ -22,11 +22,23 @@ export default function LayoutForm({ cv, onChange }: { cv: Cv; onChange: ChangeC
         section.id === id ? { ...section, hidden: !shown } : section
       ),
     });
+  const rename = (id: string, title: string) =>
+    onChange(
+      usualTitle(id)
+        ? { sections: sections.map((section) => (section.id === id ? { ...section, title } : section)) }
+        : { extras: cv.extras.map((extra) => (extra.id === id ? { ...extra, title } : extra)) },
+      `${id} title`
+    );
 
   return (
     <section className="layout-form">
       <h3>Design</h3>
-      <ChooseDesign cv={cv} width={128} selected={cv.template} onChoose={(template) => onChange({ template })} />
+      <ChooseDesign
+        cvIn={(template) => ({ ...cv, template })}
+        width={128}
+        selected={cv.template}
+        onChoose={(template) => onChange({ template })}
+      />
 
       <h3>Colour {!plan.colours && <ProTag />}</h3>
       <Radio.Group value={cv.accent} onChange={(event) => setAccent(event.target.value)}>
@@ -57,16 +69,23 @@ export default function LayoutForm({ cv, onChange }: { cv: Cv; onChange: ChangeC
       />
 
       <h3>Sections</h3>
-      <p className="hint">Drag to change the order. Switch one off to leave it out without deleting it.</p>
+      <p className="hint">Drag to change the order, and click a heading to rename it. Switch one off to leave it out without deleting it.</p>
       <SortableList
         className="section-row"
         items={sections}
         nameOf={({ id }) => sectionTitle(cv, id)}
         onMove={(moved) => onChange({ sections: moved })}
       >
-        {({ id, hidden }) => (
+        {({ id, hidden, title }) => (
           <>
-            <span>{sectionTitle(cv, id)}</span>
+            <Input
+              variant="borderless"
+              aria-label={`Heading of ${usualTitle(id) || sectionTitle(cv, id)}`}
+              maxLength={300}
+              placeholder={usualTitle(id) || "Heading"}
+              value={usualTitle(id) ? title || usualTitle(id) : cv.extras.find((extra) => extra.id === id)?.title}
+              onChange={(event) => rename(id, event.target.value)}
+            />
             <Switch
               size="small"
               aria-label={`Show ${sectionTitle(cv, id)}`}

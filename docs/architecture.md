@@ -5,7 +5,7 @@ client/              React app (Vite)
   src/site/          public pages: home, pricing, templates, guides
   src/pages/         the app itself: dashboard, editor, settings
   src/account/       the plan of the user, and the "part of Pro" window
-  src/templates/     the eight designs
+  src/templates/     the designs
   src/utils/         undo, autosave, page breaks, PDF, Word, text, job match, check
   scripts/           writes the public pages as HTML after the build
   e2e/               journeys through the built app in a real browser
@@ -28,7 +28,7 @@ letter is a CV with one section, which is why every design can show it.
 
 **The PDF is a copy of the preview.** `makePdf.ts` reads where the browser put each line and writes
 real text there. A design is written once, in CSS, using only what the PDF can copy: text, background
-colours, bottom borders, bullets and round photos.
+colours with round corners, bottom borders, bullets, and photos of any shape with a border.
 
 **Plan rules live in one file and are enforced on the server.** `shared/plans.ts` says what is free.
 The API answers 402 when a change needs Pro, and the app reads the same rules to show locks. A save is

@@ -56,6 +56,61 @@ const KNOWN_SKILLS: Skill[] = [
   { name: "Playwright" },
   { name: "Figma" },
   { name: "Agile", words: ["Scrum"] },
+  { name: "Machine learning" },
+  { name: "Data analysis", words: ["data analytics"] },
+  { name: "ISO 27001" },
+  { name: "SOC 2", words: ["SOC2"] },
+  // Site work, trades and transport
+  { name: "Forklift", words: ["fork lift", "fork-lift"] },
+  { name: "Telehandler" },
+  { name: "Excavator" },
+  { name: "Manual handling" },
+  { name: "Working at height", words: ["work at height", "working at heights"] },
+  { name: "Health and safety", words: ["health & safety", "site safety", "HSE"] },
+  { name: "First aid" },
+  { name: "Driving licence", words: ["driver's licence", "driver's license", "driving license", "driver licence"] },
+  { name: "Concreting", words: ["concrete"] },
+  { name: "Groundworks", words: ["groundwork"] },
+  { name: "Scaffolding" },
+  { name: "Bricklaying" },
+  { name: "Carpentry", words: ["joinery"] },
+  { name: "Plumbing" },
+  { name: "Welding" },
+  { name: "Painting" },
+  { name: "Fault finding", words: ["troubleshooting"] },
+  { name: "Inspection and testing" },
+  { name: "Route planning" },
+  { name: "Stock control", words: ["inventory management", "inventory control", "stock management"] },
+  { name: "Quality control", words: ["quality assurance"] },
+  // Service, health and teaching
+  { name: "Customer service" },
+  { name: "Cash handling" },
+  { name: "Food hygiene", words: ["food safety", "HACCP"] },
+  { name: "Menu planning" },
+  { name: "Patient care" },
+  { name: "Medication administration", words: ["administering medication", "administer medication"] },
+  { name: "Wound care" },
+  { name: "Triage" },
+  { name: "Lesson planning" },
+  // Office and leadership
+  { name: "Excel", exact: true },
+  { name: "Microsoft Office", words: ["MS Office"] },
+  { name: "SAP", exact: true },
+  { name: "AutoCAD" },
+  { name: "Salesforce" },
+  { name: "CRM" },
+  { name: "Negotiation", words: ["negotiating"] },
+  { name: "Bookkeeping" },
+  { name: "Payroll" },
+  { name: "Forecasting" },
+  { name: "Budgeting", words: ["budget management", "budget"] },
+  { name: "Project management" },
+  { name: "PMP", exact: true },
+  { name: "PRINCE2" },
+  { name: "Risk management", words: ["risk assessment"] },
+  { name: "Stakeholder management" },
+  { name: "Vendor management", words: ["supplier management"] },
+  { name: "Due diligence" },
 ];
 
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -71,9 +126,9 @@ function mentions(text: string, { name, words = [], exact }: Skill) {
 }
 
 function cvToText(cv: Partial<Cv>) {
-  const entries = (["skills", "experience", "projects", "education", "extras"] as const).flatMap<object | undefined>(
-    (field) => cv[field] || []
-  );
+  const entries = (["skills", "experience", "projects", "education", "extras"] as const)
+    .flatMap<object | undefined>((field) => cv[field] || [])
+    .concat((cv.extras || []).flatMap((extra) => extra?.items || []));
   return [cv.summary, ...entries.flatMap((entry) => Object.values(entry || {}) as string[])]
     .filter((value) => typeof value === "string")
     .join("\n");

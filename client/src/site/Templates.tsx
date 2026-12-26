@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { sampleCv } from "shared";
 import templates, { type Template } from "../templates";
 import CvPicture from "../templates/CvPicture";
 import { StartButton } from "./SitePage";
+import showcase from "./showcase";
 import templateAdvice from "./templateAdvice";
 
 const TemplateGrid = ({ list }: { list: Template[] }) => (
@@ -10,7 +10,7 @@ const TemplateGrid = ({ list }: { list: Template[] }) => (
     {list.map(({ id, name, about }) => (
       <li key={id}>
         <Link to={`/templates/${id}`}>
-          <CvPicture cv={{ ...sampleCv, template: id }} width={240} />
+          <CvPicture cv={showcase(id)} width={240} />
           <strong>{name}</strong>
         </Link>
         <span className="hint">{about}</span>
@@ -24,8 +24,8 @@ export function Templates() {
     <div className="wrap">
       <h1>CV templates</h1>
       <p className="lead">
-        Every template shows the same content, so you can write first and choose later. All of them fit A4 and
-        give a PDF with real text.
+        Every template shows the same content, so you can write first and choose later. All of them have a
+        place for a photo, look complete without one, fit A4 and give a PDF with real text.
       </p>
       <TemplateGrid list={templates} />
       <StartButton />
@@ -43,7 +43,7 @@ export function TemplateDetail({ template }: { template: Template }) {
         <Link to="/templates">All CV templates</Link>
       </p>
       <div className="template-detail">
-        <CvPicture cv={{ ...sampleCv, template: template.id }} width={480} />
+        <CvPicture cv={showcase(template.id)} width={480} />
         <div>
           <h1>{template.name} CV template</h1>
           <p className="lead">{intro}</p>

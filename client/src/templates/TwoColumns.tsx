@@ -1,7 +1,6 @@
 import type { Cv } from "shared";
+import { isNarrow } from "../utils/outline";
 import { Contact, Headline, Name, Photo, Section, Sections } from "./parts";
-
-const SIDE = ["skills"];
 
 // For designs with a side column. cv.css puts it on the left or the right.
 // The name comes first, so software that reads the text meets it before anything else.
@@ -13,7 +12,7 @@ const twoColumns = (className: string, sideFirst: boolean) =>
         <Section title="Contact">
           <Contact cv={cv} />
         </Section>
-        <Sections cv={cv} only={SIDE} />
+        <Sections cv={cv} only={isNarrow} />
       </aside>
     );
     return (
@@ -24,7 +23,7 @@ const twoColumns = (className: string, sideFirst: boolean) =>
         </div>
         {sideFirst && side}
         <div className="cv-main">
-          <Sections cv={cv} except={SIDE} />
+          <Sections cv={cv} only={(section) => !isNarrow(section)} />
         </div>
         {!sideFirst && side}
       </div>

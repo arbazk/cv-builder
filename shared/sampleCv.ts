@@ -41,7 +41,17 @@ export const sampleCv: Cv = cvSchema.parse({
       description: "Built marketing sites and a small Node.js API for contact forms.",
     },
   ],
-  extras: [{ id: "languages", title: "Languages", text: "English, fluent\nPortuguese, native" }],
+  extras: [
+    {
+      id: "languages",
+      title: "Languages",
+      kind: "tags",
+      items: [
+        { title: "English", detail: "fluent" },
+        { title: "Portuguese", detail: "native" },
+      ],
+    },
+  ],
   letter: {
     company: "Example Company",
     subject: "Front-end developer",

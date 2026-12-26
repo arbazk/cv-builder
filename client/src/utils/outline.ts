@@ -1,15 +1,18 @@
-import { emptyCv, sectionsOf, type Cv, type Skill } from "shared";
+import { emptyCv, sectionsOf, type Cv, type Extra, type Skill } from "shared";
 
 // What a CV says, apart from how it looks. The designs, the Word file and the plain text are all
 // made from this, so they always have the same content in the same order.
 
 export type Entry = { id: string; title: string; detail?: string; years: string; text?: string };
+export type Fact = { id: string; label: string; value: string };
 export type OutlineSection = {
   id: string;
   title: string;
   text?: string;
   points?: string;
+  // Short things side by side: skills, languages, tools.
   skills?: Skill[];
+  facts?: Fact[];
   entries?: Entry[];
   letter?: string[][];
 };
@@ -68,8 +71,36 @@ const sections: Record<string, { title: string; read: (cv: Cv) => Partial<Outlin
   skills: { title: "Skills", read: (cv) => ({ skills: filled(cv.skills) }) },
 };
 
+const extraContent = ({ kind, text, items }: Extra): Partial<OutlineSection> => {
+  if (kind === "points") return { points: text };
+  if (kind === "facts") {
+    return {
+      facts: items.filter(({ detail }) => detail).map(({ id, title, detail }) => ({ id, label: title, value: detail })),
+    };
+  }
+  const list = filled(items);
+  if (kind === "tags") {
+    return { skills: list.filter(({ title }) => title).map(({ id, title, detail }) => ({ id, name: title, level: detail })) };
+  }
+  return {
+    entries: list.map(({ id, title, detail, years, description }) => ({
+      id,
+      title: title || detail,
+      detail: title ? detail : "",
+      years,
+      text: description,
+    })),
+  };
+};
+
+// What fits in the narrow column of a design that has one.
+export const isNarrow = ({ skills, facts }: OutlineSection) => Boolean(skills || facts);
+
+export const usualTitle = (id: string) => sections[id]?.title;
+
 export const sectionTitle = (cv: Cv, id: string) =>
-  sections[id]?.title || cv.extras.find((extra) => extra.id === id)?.title || "Untitled";
+  cv.sections.find((section) => section.id === id)?.title ||
+  usualTitle(id) || cv.extras.find((extra) => extra.id === id)?.title || "Untitled";
 
 // The sections in the owner's order, without the hidden and the empty ones.
 export default function outline(cv: Cv): OutlineSection[] {
@@ -78,7 +109,7 @@ export default function outline(cv: Cv): OutlineSection[] {
     .map(({ id }) => {
       const extra = cv.extras.find((item) => item.id === id);
       const content =
-        id === LETTER ? { letter: letterParts(cv, extra?.text) } : sections[id]?.read(cv) || { points: extra?.text };
+        id === LETTER ? { letter: letterParts(cv, extra?.text) } : sections[id]?.read(cv) || (extra && extraContent(extra));
       return { id, title: sectionTitle(cv, id), ...content };
     })
     .filter(({ id: _id, title: _title, ...content }) =>
@@ -106,7 +137,16 @@ export const letterPage = (cv: Cv): Cv => {
     education: [],
     skills: [],
     sections: [],
-    extras: [{ id: LETTER, title: joined(subject || "Application", company), text: body || emptyCv.letter.body }],
+    extras: [
+      {
+        id: LETTER,
+        title: joined(subject || "Application", company),
+        kind: "points",
+        private: false,
+        text: body || emptyCv.letter.body,
+        items: [],
+      },
+    ],
   };
 };
 

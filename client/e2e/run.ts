@@ -1,6 +1,6 @@
 // Uses the built app the way people do, in a real browser, against the demo server.
 // Run "npm run build -w client" first, then "npm run e2e". Needs Edge on Windows or Chrome elsewhere.
-// Add a word to run only the journeys with that word in their name.
+// Add a pattern, such as "phone|PDF", to run only the journeys whose name fits it.
 // Set SHOTS to a folder to keep pictures and files of what the browser saw.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
 import { sampleCv, templateIds, type Cv } from "shared";
+import examples from "../src/site/examples";
 
 const PORT = 3999;
 const base = `http://localhost:${PORT}`;
@@ -59,7 +60,8 @@ const api = <Body>(page: Page, method: string, url: string, body?: object) =>
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.token}` },
         body: body && JSON.stringify(body),
       });
-      return { status: res.status, body: await res.json() };
+      const text = await res.text();
+      return { status: res.status, body: text ? JSON.parse(text) : null };
     },
     [method, url, body]
   ) as Promise<{ status: number; body: Body }>;
@@ -89,6 +91,8 @@ async function openCv(page: Page, cv: Partial<Omit<Cv, "experience">> & { experi
   await page.getByLabel("First name").waitFor();
   return body.id;
 }
+// The demo account has room for 30 CVs, so journeys that make many clean up.
+const dropCv = (page: Page, id: string) => api(page, "DELETE", `/cvs/${id}`);
 async function download(page: Page, start: () => Promise<void>) {
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 40_000 }), start()]);
   const data = fs.readFileSync(await file.path());
@@ -191,6 +195,95 @@ const journeys: Record<string, () => Promise<void>> = {
     assert.match((await look())!, /#7a2237/);
   },
 
+  async "a first CV on a phone, following the buttons"() {
+    const page = await newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+    await page.goto(`${base}/register`);
+    await page.getByLabel("Username").fill("firsttime");
+    await page.getByLabel("Email").fill("firsttime@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("a-good-password");
+    await page.getByLabel("Confirm password").fill("a-good-password");
+    await button(page, "Create account").tap();
+    await button(page, "Start from an example").tap();
+    await fits(page);
+    await shot(page, "phone-examples");
+    await page.getByRole("button", { name: /^Cleaner/ }).tap();
+    await page.getByLabel("First name").fill("Rosa");
+    assert.equal(await page.getByLabel("Mobile number").getAttribute("inputmode"), "tel");
+    for (const step of ["Work", "Skills and education", "More sections", "Choose a design"]) {
+      await fits(page);
+      await shot(page, `phone-step-${step.replaceAll(" ", "-")}`, true);
+      await button(page, `Next: ${step}`).tap();
+    }
+    await design(page, "Banner").tap();
+    await fits(page);
+    await page.locator(".view-switch").getByText("Preview").tap();
+    await hasClass(cvOn(page), "banner");
+    assert.match(await cvOn(page).innerText(), /^Rosa Santos[\s\S]*Bicycle/);
+    await saved(page);
+    assert.equal(pagesIn((await download(page, () => button(page, /Download PDF/).tap())).data), 1);
+  },
+
+  async "a CV in any script"() {
+    const page = await openDemo();
+    const written = { firstName: "अर्जुन", lastName: "शर्मा", summary: "ट्रक चालक", headline: "سائق شاحنة", address: "北京 Київ" };
+    await openCv(page, { ...sampleCv, ...written, name: "Scripts", template: "boardroom" });
+    await page.evaluate(() => {
+      window.print = () => void (document.title = "printing");
+    });
+    await button(page, /Download PDF/).click();
+    await page.getByText("One more step for your language").waitFor();
+    await shot(page, "other-script");
+    await button(page, "Open the print window").click();
+    await page.waitForFunction(() => document.title === "printing");
+    keep("scripts-printed.pdf", await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+    // Letters the fonts do have still download at once.
+    await page.goto(`${base}/dashboard`);
+    await openCv(page, { ...sampleCv, name: "Accents", firstName: "Łukasz", lastName: "Ğüneş", summary: "Ñandú, ₹ 500, őř" });
+    await download(page, () => button(page, /Download PDF/).click());
+  },
+
+  async "sections for every kind of job"() {
+    const page = await openDemo();
+    await openCv(page, { ...sampleCv, name: "More", template: "sidebar" });
+    await tab(page, "More sections");
+    const card = (name: string) => page.getByRole("region", { name, exact: true });
+    await button(page, "Add Licences and tickets").click();
+    await card("Licences and tickets").getByLabel("Licence or ticket").fill("Forklift licence");
+    await card("Licences and tickets").getByLabel("Valid until").fill("2028");
+    await button(page, "Add Machines and tools").click();
+    await card("Machines and tools").getByLabel("Machine or tool").fill("Crane");
+    await button(page, "Add Personal details").click();
+    await card("Personal details").getByLabel("Value").nth(1).fill("Indian");
+    await button(page, /Section with my own heading$/).click();
+    await card("Untitled section").getByLabel("Heading").fill("Side work");
+    await card("Side work").getByLabel("One point per line").fill("Repairs\nGardens");
+    // Tickets go to the top of the main column. Short things go to the narrow one.
+    const main = cvOn(page).locator(".cv-main");
+    assert.match(await main.innerText(), /Summary[\s\S]*Licences and tickets[\s\S]*Forklift licence[\s\S]*Experience[\s\S]*Side work/);
+    const aside = await cvOn(page).locator("aside").innerText();
+    assert.match(aside, /Machines and tools\s+Crane/);
+    assert.match(aside, /Nationality: Indian/);
+    assert.doesNotMatch(aside, /Date of birth/);
+    assert.equal(await button(page, "Add Languages").isDisabled(), true);
+    await card("Side work").locator(".ant-select").click();
+    await page.locator(".ant-select-item", { hasText: "Short tags" }).click();
+    assert.match(await cvOn(page).locator("aside").innerText(), /Side work\s+Repairs\s+Gardens/);
+    await fits(page);
+    await shot(page, "more-sections", true);
+
+    await tab(page, "Design");
+    await page.getByLabel("Heading of Experience").fill("Work history");
+    assert.match(await main.innerText(), /Work history/);
+    await saved(page);
+    await shot(page, "sections-design", true);
+    await button(page, /Share$/).click();
+    await button(page, "Create link").click();
+    const visitor = await newPage();
+    await visitor.goto(await page.getByLabel("Share link", { exact: true }).inputValue());
+    await visitor.getByText("Forklift licence").waitFor();
+    assert.doesNotMatch(await visitor.locator(".cv").innerText(), /Indian|Personal details/);
+  },
+
   async "check, job match and cover letter"() {
     const page = await openDemo();
     await openCv(page, { name: "Tools", firstName: "Ana", skills: [{ id: "a", name: "React", level: "" }] });
@@ -224,8 +317,9 @@ const journeys: Record<string, () => Promise<void>> = {
     await openCv(page, { ...sampleCv, name: "Photo", template: "modern" });
     await page
       .locator(".photo-input input[type=file]")
-      .setInputFiles(path.join(root, "client/public/icons8-resume-96.png"));
+      .setInputFiles(path.join(root, "client/public/sample-photo.jpg"));
     await page.locator(".paper img.cv-photo").waitFor();
+    assert.match((await page.locator(".paper img.cv-photo").getAttribute("src"))!, /^data:image\/jpeg/);
     await saved(page);
     await tab(page, "Design");
     for (const id of templateIds) {
@@ -313,7 +407,10 @@ const journeys: Record<string, () => Promise<void>> = {
     const page = await register("buyer");
     await shot(page, "dashboard-free");
     await button(page, "Start from an example").click();
+    await shot(page, "examples-dialog");
+    await page.getByRole("button", { name: /^CTO/ }).click();
     await nameOn(page).waitFor();
+    assert.match(await cvOn(page).innerText(), /Scope of responsibility[\s\S]*Board and advisory roles/);
     const notNow = async (title: string) => {
       await page.getByText(title).waitFor();
       await button(page, "Not now").click();
@@ -352,7 +449,7 @@ const journeys: Record<string, () => Promise<void>> = {
     await page.getByText("Payment received. Pro is on.").waitFor();
     await shot(page, "settings");
     await page.getByRole("link", { name: "CV Builder" }).click();
-    await page.getByRole("link", { name: /Example CV/ }).click();
+    await page.getByRole("link", { name: /CTO CV/ }).click();
     await tab(page, "Design");
     await design(page, "Modern").click();
     await hasClass(cvOn(page), "modern");
@@ -429,11 +526,11 @@ const journeys: Record<string, () => Promise<void>> = {
   async "public pages at desktop size"() {
     const page = await newPage();
     await page.goto(base);
-    await button(page, "Executive").click();
-    await hasClass(page.locator(".hero-cv .cv"), "executive");
-    await button(page, "Modern").click();
+    await button(page, "Timeline").click();
+    await hasClass(page.locator(".hero-cv .cv"), "timeline");
+    await button(page, "Boardroom").click();
     await shot(page, "home", true);
-    for (const url of ["/templates", "/templates/split", "/pricing", "/guides/ats-friendly-cv"]) {
+    for (const url of ["/templates", "/templates/portrait", "/examples", "/examples/labourer", "/pricing", "/guides/ats-friendly-cv"]) {
       await page.goto(base + url);
       await page.waitForLoadState("networkidle");
       await shot(page, `site${url.replaceAll("/", "-")}`, true);
@@ -445,7 +542,7 @@ const journeys: Record<string, () => Promise<void>> = {
   async "phone size"() {
     const phone = { viewport: { width: 375, height: 760 }, hasTouch: true, isMobile: true };
     const visitor = await newPage(phone);
-    for (const url of ["/", "/templates", "/templates/modern", "/pricing", "/guides/how-to-write-a-cv", "/login"]) {
+    for (const url of ["/", "/templates", "/templates/modern", "/examples/cto", "/pricing", "/guides/how-to-write-a-cv", "/login"]) {
       await visitor.goto(base + url);
       await visitor.locator("h1").first().waitFor();
       await fits(visitor);
@@ -471,12 +568,16 @@ const journeys: Record<string, () => Promise<void>> = {
   },
 };
 
-// The PDF, the printed CV and the preview have the same pages, for a short and a long CV.
+// The PDF, the printed CV and the preview have the same pages, for a short CV and for a long one
+// with a photo.
+const photo = `data:image/jpeg;base64,${fs.readFileSync(path.join(root, "client/public/sample-photo.jpg"), "base64")}`;
 for (const template of templateIds) {
   journeys[`PDF of ${template}`] = async () => {
     const page = await openDemo();
     for (const [kind, experience] of [["short", sampleCv.experience], ["long", longExperience]] as const) {
-      await openCv(page, { ...sampleCv, name: kind, template, experience });
+      const image = kind === "long" ? photo : "";
+      const cvId = await openCv(page, { ...sampleCv, name: kind, template, experience, image });
+      if (image) await page.locator(".paper img.cv-photo").evaluate((img: HTMLImageElement) => img.decode());
       const { name, data } = await download(page, () => button(page, /Download PDF/).click());
       keep(`${template}-${kind}.pdf`, data);
       assert.equal(name, "Maya Fernandes CV.pdf");
@@ -488,7 +589,27 @@ for (const template of templateIds) {
       assert.equal(pagesIn(printed), shown, `${kind}: the printed CV and the preview differ`);
       if (kind === "short") assert.equal(shown, 1);
       else assert.ok(shown >= 2 && shown <= 3, `the long CV has ${shown} pages`);
+      await dropCv(page, cvId);
     }
+  };
+}
+
+// Every example gives a tidy PDF in its own design.
+for (const [group, list] of [["one", examples.slice(0, 8)], ["two", examples.slice(8)]] as const) {
+  journeys[`examples, part ${group}`] = async () => {
+    const page = await openDemo();
+    const tooLong: string[] = [];
+    for (const { id, cv } of list) {
+      const cvId = await openCv(page, cv);
+      await fits(page);
+      const { data } = await download(page, () => button(page, /Download PDF/).click());
+      keep(`example-${id}.pdf`, data);
+      if (shots) await page.locator(".paper").screenshot({ path: path.join(shots, `example-${id}.png`) });
+      const pages = pagesIn(data);
+      if (pages > (id === "cto" ? 2 : 1)) tooLong.push(id);
+      await dropCv(page, cvId);
+    }
+    assert.deepEqual(tooLong, [], "these examples should fit on one page");
   };
 }
 
@@ -506,7 +627,7 @@ async function startServer() {
 }
 
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const waiting = Object.entries(journeys).filter(([name]) => !process.argv[2] || name.includes(process.argv[2]));
+const waiting = Object.entries(journeys).filter(([name]) => new RegExp(process.argv[2] || "", "i").test(name));
 const total = waiting.length;
 let failed = 0;
 const server = await startServer();

@@ -5,14 +5,14 @@ import templates from "../templates";
 import CvPicture from "../templates/CvPicture";
 
 type Props = {
-  // The CV to show in each design.
-  cv: Cv;
+  // The CV to show in a design.
+  cvIn: (template: TemplateId) => Cv;
   width: number;
   selected?: TemplateId;
   onChoose: (id: TemplateId) => void;
 };
 
-export default function ChooseDesign({ cv, width, selected, onChoose }: Props) {
+export default function ChooseDesign({ cvIn, width, selected, onChoose }: Props) {
   const { plan } = useAccount();
   const upgrade = useUpgrade();
 
@@ -29,7 +29,7 @@ export default function ChooseDesign({ cv, width, selected, onChoose }: Props) {
             aria-pressed={selected && selected === id}
             onClick={() => (locked ? upgrade(`The ${name} design`) : onChoose(id))}
           >
-            <CvPicture cv={{ ...cv, template: id }} width={width} />
+            <CvPicture cv={cvIn(id)} width={width} />
             <span>
               {name} {locked && <ProTag />}
             </span>

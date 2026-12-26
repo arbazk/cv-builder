@@ -100,6 +100,12 @@
   height: 110px;
   border-radius: 50%;
   object-fit: cover;
+  /* A little above the middle, where faces are in most photos. */
+  object-position: 50% 30%;
+}
+.cv-rail,
+.cv-dot {
+  display: none;
 }
 .cv-entry {
   margin-bottom: 12px;
@@ -122,6 +128,23 @@
   gap: 4px 18px;
   padding: 0;
   list-style: none;
+}
+/* Labels with a value, two in a row */
+.cv .cv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 24px;
+  padding: 0;
+  list-style: none;
+}
+.cv-facts li {
+  flex: 0 0 calc(50% - 12px);
+}
+.cv aside .cv-facts {
+  display: block;
+}
+.cv aside .cv-facts li {
+  margin-bottom: 4px;
 }
 
 .cv-letter p + p {
@@ -319,40 +342,329 @@
   margin-top: 1px;
 }
 
-/* Sidebar and Split: two columns */
+/* Sidebar, Portrait and Split: two columns */
 .cv-sidebar,
+.cv-portrait,
 .cv-split {
   display: grid;
   min-height: 1122px;
   padding: 0;
 }
 .cv-sidebar aside,
+.cv-portrait aside,
 .cv-split aside {
   padding: 40px 24px;
 }
 .cv-sidebar aside .cv-skills,
+.cv-portrait aside .cv-skills,
 .cv-split aside .cv-skills {
   display: block;
 }
 
-.cv-sidebar {
+.cv-sidebar,
+.cv-portrait {
   grid-template: auto 1fr / 250px minmax(0, 1fr);
 }
-.cv-sidebar .cv-top {
+.cv-sidebar .cv-top,
+.cv-portrait .cv-top {
   grid-area: 1 / 2;
   padding: 40px 36px 0;
 }
-.cv-sidebar aside {
+.cv-sidebar aside,
+.cv-portrait aside {
   grid-area: 1 / 1 / 3 / 2;
   color: white;
   background: var(--accent);
 }
-.cv-sidebar .cv-main {
+.cv-sidebar .cv-main,
+.cv-portrait .cv-main {
   grid-area: 2 / 2;
   padding: 0 36px 40px;
 }
-.cv-sidebar aside .cv-title {
+.cv-sidebar aside .cv-title,
+.cv-portrait aside .cv-title {
   color: white;
+}
+
+/* Portrait: the photo fills the top of the dark column */
+.cv-portrait aside .cv-photo {
+  width: 250px;
+  height: 288px;
+  margin: -40px -24px 32px;
+  border-radius: 0;
+}
+.cv-portrait .cv-name {
+  font-size: 2.7em;
+}
+.cv-portrait .cv-headline {
+  font-size: 1.25em;
+}
+.cv-portrait .cv-main .cv-title {
+  padding-bottom: 5px;
+  border-bottom: 1px solid #c9cedb;
+}
+.cv-portrait aside .cv-skills li {
+  margin-bottom: 3px;
+}
+
+/* Boardroom: a dark header with the photo up to the edge of the page */
+.cv-boardroom {
+  padding: 0 0 48px;
+}
+.cv-boardroom header {
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr) auto;
+  min-height: 210px;
+  color: white;
+  background: var(--accent);
+}
+.cv-boardroom .cv-top {
+  grid-area: 1 / 1;
+  align-self: end;
+  padding: 36px 32px 0 48px;
+}
+.cv-boardroom .cv-name {
+  color: white;
+  font-size: 2.9em;
+}
+.cv-boardroom .cv-headline {
+  font-size: 1.3em;
+}
+.cv-boardroom .cv-contact {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  padding: 16px 32px 34px 48px;
+}
+.cv-boardroom .cv-photo {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 196px;
+  height: 100%;
+  min-height: 236px;
+  border-radius: 0;
+}
+.cv-boardroom > .cv-section {
+  margin-right: 48px;
+  margin-left: 48px;
+}
+.cv-boardroom .cv-title {
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Profile and Studio: the photo on the left of the header, skills as tags */
+.cv-profile,
+.cv-studio {
+  padding: 0 0 48px;
+}
+.cv-profile header,
+.cv-studio header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 34px 48px;
+}
+.cv-profile .cv-photo,
+.cv-studio .cv-photo {
+  grid-area: 1 / 1 / 3 / 2;
+  align-self: center;
+  width: 128px;
+  height: 128px;
+  margin-right: 28px;
+}
+.cv-profile .cv-top,
+.cv-studio .cv-top {
+  grid-area: 1 / 2;
+  align-self: end;
+}
+.cv-profile .cv-contact,
+.cv-studio .cv-contact {
+  grid-area: 2 / 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 10px;
+}
+.cv-profile .cv-skills,
+.cv-studio .cv-skills {
+  gap: 7px;
+}
+.cv-profile .cv-skills li,
+.cv-studio .cv-skills li {
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: #e6e9f1;
+}
+
+.cv-profile header {
+  color: white;
+  background: var(--accent);
+}
+.cv-profile .cv-name {
+  color: white;
+}
+.cv-profile .cv-photo {
+  border: 4px solid white;
+}
+.cv-profile .cv-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 208px;
+  column-gap: 36px;
+  padding: 4px 48px 0;
+}
+/* A cover letter has nothing for the narrow column. */
+.cv-profile .cv-columns:has(> aside:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cv-profile .cv-title {
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--accent);
+}
+.cv-profile aside .cv-entry-head {
+  display: block;
+}
+.cv-profile aside .cv-entry-head span {
+  display: block;
+}
+
+.cv-studio header {
+  background: #eef0f5;
+}
+.cv-studio .cv-photo {
+  border-radius: 18px;
+}
+.cv-studio > .cv-section {
+  margin-right: 48px;
+  margin-left: 48px;
+}
+.cv-studio .cv-title {
+  width: fit-content;
+  padding: 3px 12px;
+  border-radius: 5px;
+  color: white;
+  background: var(--accent);
+  font-size: 1em;
+}
+
+/* Timeline: the years on the left of a line, the work on the right */
+.cv-timeline header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+}
+.cv-timeline .cv-name {
+  font-size: 2.6em;
+}
+.cv-timeline .cv-contact {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 10px;
+}
+.cv-timeline .cv-photo {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 124px;
+  height: 124px;
+  border: 3px solid var(--accent);
+}
+.cv-timeline .cv-entry {
+  display: grid;
+  grid-template: auto auto auto / 92px 32px minmax(0, 1fr);
+  margin: 0;
+  padding-bottom: 14px;
+}
+.cv-timeline .cv-entry-head {
+  display: contents;
+}
+.cv-timeline .cv-entry-head strong {
+  grid-area: 1 / 3;
+}
+.cv-timeline .cv-entry-head span {
+  /* All rows, so dates on two lines do not push the text next to them down. */
+  grid-area: 1 / 1 / 4 / 2;
+  padding-right: 8px;
+  color: var(--accent);
+  white-space: normal;
+}
+.cv-timeline .cv-entry-detail {
+  grid-area: 2 / 3;
+}
+.cv-timeline .cv-entry > p,
+.cv-timeline .cv-entry > ul {
+  grid-area: 3 / 3;
+}
+.cv-timeline .cv-rail {
+  display: block;
+  grid-area: 1 / 2 / 4 / 3;
+  justify-self: center;
+  width: 2px;
+  /* Down to the next entry. */
+  margin: 8px 0 -20px;
+  background: #cfd4df;
+}
+.cv-timeline .cv-entry:last-child .cv-rail {
+  margin-bottom: 0;
+}
+.cv-timeline .cv-dot {
+  display: block;
+  grid-area: 1 / 2;
+  justify-self: center;
+  width: 11px;
+  height: 11px;
+  margin-top: 0.36em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* In line with the work, except in a cover letter. */
+.cv-timeline .cv-section:not(.cv-letter) > p,
+.cv-timeline .cv-section:not(.cv-letter) > ul {
+  margin-left: 124px;
+}
+
+/* Heritage: centred and formal */
+.cv-heritage {
+  padding: 50px 64px;
+}
+.cv-heritage .cv-section {
+  margin-top: 20px;
+}
+.cv-heritage header {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 20px;
+  border-bottom: 4px double var(--accent);
+  text-align: center;
+}
+.cv-heritage .cv-photo {
+  order: -1;
+  width: 108px;
+  height: 132px;
+  margin-bottom: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+}
+.cv-heritage .cv-name {
+  font-size: 2.8em;
+  font-weight: 400;
+}
+.cv-heritage .cv-contact,
+.cv-heritage .cv-skills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+}
+.cv-heritage .cv-contact {
+  margin-top: 10px;
+}
+.cv-heritage .cv-title {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #c9cedb;
+  font-weight: 400;
+  font-size: 1.35em;
+  text-align: center;
 }
 
 .cv-split {

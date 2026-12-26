@@ -2,7 +2,7 @@
   "name": "cv-builder",
   "version": "1.0.0",
   "private": true,
-  "description": "Write a CV once, see it in eight designs, download it or share it with a link",
+  "description": "Write a CV once, see it in fourteen designs, download it or share it with a link",
   "license": "MIT",
   "engines": {
     "node": ">=20.19"

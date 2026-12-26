@@ -51,6 +51,9 @@ const Points = ({ text }: { text?: string }) => {
 
 const EntryView = ({ title, detail, years, text }: Entry) => (
   <article className="cv-entry">
+    {/* The line and the dot of the Timeline design. Other designs hide them. */}
+    <div className="cv-rail" />
+    <div className="cv-dot" />
     <div className="cv-entry-head">
       <strong>{title}</strong>
       <span>{years}</span>
@@ -60,7 +63,7 @@ const EntryView = ({ title, detail, years, text }: Entry) => (
   </article>
 );
 
-const Content = ({ text, points, skills, entries, letter }: OutlineSection) => (
+const Content = ({ text, points, skills, facts, entries, letter }: OutlineSection) => (
   <>
     {text && <p>{text}</p>}
     <Points text={points} />
@@ -70,6 +73,16 @@ const Content = ({ text, points, skills, entries, letter }: OutlineSection) => (
           <li key={skill.id}>
             {skill.name}
             {skill.level && <small> ({skill.level})</small>}
+          </li>
+        ))}
+      </ul>
+    )}
+    {facts && (
+      <ul className="cv-facts">
+        {facts.map(({ id, label, value }) => (
+          <li key={id}>
+            {label && <strong>{label}: </strong>}
+            {value}
           </li>
         ))}
       </ul>
@@ -88,10 +101,10 @@ const Content = ({ text, points, skills, entries, letter }: OutlineSection) => (
   </>
 );
 
-// A design with two columns uses "only" and "except" to say what goes where.
-export const Sections = ({ cv, only, except = [] }: WithCv & { only?: string[]; except?: string[] }) =>
+// A design with two columns uses "only" to say what goes where.
+export const Sections = ({ cv, only = () => true }: WithCv & { only?: (section: OutlineSection) => boolean }) =>
   outline(cv)
-    .filter(({ id }) => !except.includes(id) && (!only || only.includes(id)))
+    .filter(only)
     .map((section) => (
       <Section title={section.title} letter={Boolean(section.letter)} key={section.id}>
         <Content {...section} />

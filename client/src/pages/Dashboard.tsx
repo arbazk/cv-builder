@@ -1,24 +1,19 @@
 import { useRef, useState } from "react";
 import { Alert, Button, Spin, message } from "antd";
 import { useNavigate } from "react-router-dom";
-import { accents, cvSchema, emptyCv, sampleCv, type Cv, type SavedCv } from "shared";
+import { cvSchema, type Cv, type SavedCv } from "shared";
 import { useAccount } from "../account/AccountContext";
 import { useUpgrade } from "../account/Upgrade";
 import { createCv, deleteCv, listCvs, messageOf } from "../api/client";
 import ChooseDesign from "../components/ChooseDesign";
 import CopyDialog from "../components/CopyDialog";
 import CvCard from "../components/CvCard";
+import ExampleDialog from "../components/ExampleDialog";
+import { startFrom } from "../site/examples";
+import showcase from "../site/showcase";
 import { readBackup } from "../utils/backup";
 import useLoad from "../utils/useLoad";
 import useTitle from "../utils/useTitle";
-
-// Everything in it is free, so anyone can start from it.
-const example: Cv = {
-  ...sampleCv,
-  name: "Example CV",
-  accent: accents[0],
-  letter: emptyCv.letter,
-};
 
 export default function Dashboard() {
   useTitle("Your CVs");
@@ -26,6 +21,7 @@ export default function Dashboard() {
   const { plan } = useAccount();
   const upgrade = useUpgrade();
   const { data: cvs, setData: setCvs, error } = useLoad(listCvs);
+  const [choosing, setChoosing] = useState(false);
   const [copying, setCopying] = useState<SavedCv | null>(null);
   const backupInput = useRef<HTMLInputElement>(null);
 
@@ -82,9 +78,9 @@ export default function Dashboard() {
         </>
       )}
       <h1>{cvs.length > 0 ? "Start a new CV" : "Make your first CV"}</h1>
-      <p>Choose a design. You can change it at any time.</p>
+      <p>Choose a design, or start from a finished CV for a job like yours. You can change everything later.</p>
       <div className="start-actions">
-        <Button onClick={() => ifRoom(() => create(example))}>Start from an example</Button>
+        <Button onClick={() => ifRoom(() => setChoosing(true))}>Start from an example</Button>
         <Button onClick={() => ifRoom(() => backupInput.current?.click())}>Open a backup</Button>
         <input
           ref={backupInput}
@@ -99,9 +95,14 @@ export default function Dashboard() {
         />
       </div>
       <ChooseDesign
-        cv={cvs[0] || sampleCv}
+        cvIn={(template) => (cvs[0] ? { ...cvs[0], template } : showcase(template))}
         width={250}
         onChoose={(template) => ifRoom(() => create({ template }))}
+      />
+      <ExampleDialog
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        onChoose={(example) => create(startFrom(example, plan))}
       />
       <CopyDialog
         cv={copying}

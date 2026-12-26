@@ -1,6 +1,6 @@
 # CV Builder
 
-Write your CV once, see it live in eight designs, then download it, print it or share it with a link. It has a free plan and a paid one, public pages for search engines, and is ready to host. Built with TypeScript, React, Node.js, Express and MongoDB.
+Write your CV once, see it live in fourteen designs, with or without a photo, then download it, print it or share it with a link. It has a free plan and a paid one, public pages for search engines, and is ready to host. Built with TypeScript, React, Node.js, Express and MongoDB.
 
 ![The editor: choosing a design on the left, and the CV on the right](docs/editor.png)
 
@@ -21,8 +21,12 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 ## What it does
 
 - **A CV for each job:** keep several, and copy one to change it for a job. The original stays as it is.
-- **Live editor:** the CV changes as you type, in one of eight designs. On a phone, switch between the form and the page.
+- **Live editor:** the CV changes as you type, in one of fourteen designs. On a phone, switch between the form and the page.
 - **Your order:** drag jobs, projects, skills and whole sections, with the mouse or the keyboard. Hide a section without deleting it, or add your own, such as certificates.
+- **Sections for every job:** 35 ready-made ones, from licences and tickets to board roles, each with fitting boxes, or a heading of your own. Every heading can be renamed. Sixteen finished examples, from labourer to CTO, to start from.
+- **Any language:** type in any script. Latin letters download as a PDF at once. For others, such as Hindi, Arabic, Chinese or Cyrillic, the app opens the browser's own "Save as PDF". The app itself is in English.
+- **Made for phones too:** buttons lead from step to step, and boxes open the right keyboard.
+- **Photo:** every design has a place for one and looks complete without it. A picture straight from a phone works: it is made smaller in the browser, and hidden data such as its location is dropped.
 - **Your look:** seven colours, three fonts and three text sizes.
 - **Autosave and undo:** changes save by themselves, and Ctrl + Z goes back up to 100 steps.
 - **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. The ad is saved with that CV.
@@ -40,7 +44,7 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 | | Free | Pro |
 | --- | --- | --- |
 | CVs | 1 | 30 |
-| Designs | 3 | 8 |
+| Designs, all with or without a photo | 3 | 14 |
 | PDF, plain text, job match and check | yes | yes |
 | All colours, cover letter, Word file, share link | no | yes |
 

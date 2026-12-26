@@ -1,4 +1,5 @@
 import { withoutHidden, type Cv, type Experience } from "shared";
+import { typeOf } from "./extraSections";
 import { looksLikeEmail } from "./links";
 
 const MAX_SUMMARY = 600;
@@ -6,6 +7,9 @@ const MAX_POINT = 250;
 const MAX_PAGES = 2;
 
 const pointsOf = (text: string) => text.split("\n").filter((line) => line.trim());
+
+// Sections that say what someone can do, under another heading than Skills.
+const SKILL_SECTIONS = ["competencies", "machines", "technology"];
 
 // The last year in "2021 - 2023". A job someone still has counts as the newest.
 function endYear({ years }: Experience) {
@@ -27,7 +31,8 @@ export default function checkCv(fullCv: Cv, pages: number): string[] {
   check(!cv.phone, "Add a phone number.");
   check(!cv.summary, "Add a summary of two or three sentences.");
   check(cv.summary.length > MAX_SUMMARY, "Shorten the summary to two or three sentences.");
-  check(cv.skills.length === 0, "List your skills by name, because software searches for them.");
+  const hasSkills = cv.skills.length > 0 || cv.extras.some((extra) => SKILL_SECTIONS.includes(typeOf(extra)?.id || ""));
+  check(!hasSkills, "List your skills by name, because software searches for them.");
 
   const names = cv.skills.map(({ name }) => name.trim().toLowerCase()).filter(Boolean);
   const twice = cv.skills.find(({ name }, index) => names.indexOf(name.trim().toLowerCase()) < index && name.trim());

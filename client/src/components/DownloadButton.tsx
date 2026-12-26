@@ -1,5 +1,5 @@
 import { useState, type RefObject } from "react";
-import { Button, Dropdown, Space, message } from "antd";
+import { Button, Dropdown, Modal, Space, message } from "antd";
 import { DownloadOutlined, MoreOutlined } from "@ant-design/icons";
 import type { Cv } from "shared";
 import { useAccount } from "../account/AccountContext";
@@ -17,6 +17,7 @@ export default function DownloadButton({ cv, paper, isLetter }: Props) {
   const { plan } = useAccount();
   const upgrade = useUpgrade();
   const [busy, setBusy] = useState(false);
+  const [askPrint, setAskPrint] = useState(false);
   const name = fullName(cv) || "My";
 
   const run = async (action: () => unknown) => {
@@ -32,9 +33,14 @@ export default function DownloadButton({ cv, paper, isLetter }: Props) {
 
   // The PDF and Word libraries are large, so they load only when they are needed.
   const pdf = async () => {
-    const { default: makePdf } = await import("../utils/makePdf");
-    const file = await makePdf(paper.current!.querySelector<HTMLElement>(".cv")!, cv);
-    saveFile(`${name} ${isLetter ? "cover letter" : "CV"}.pdf`, file.output("blob"));
+    const { default: makePdf, MissingLetters } = await import("../utils/makePdf");
+    try {
+      const file = await makePdf(paper.current!.querySelector<HTMLElement>(".cv")!, cv);
+      saveFile(`${name} ${isLetter ? "cover letter" : "CV"}.pdf`, file.output("blob"));
+    } catch (err) {
+      if (!(err instanceof MissingLetters)) throw err;
+      setAskPrint(true);
+    }
   };
   const word = async () => {
     if (!plan.word) return upgrade("The Word file");
@@ -57,13 +63,32 @@ export default function DownloadButton({ cv, paper, isLetter }: Props) {
   ];
 
   return (
-    <Space.Compact>
-      <Button type="primary" icon={<DownloadOutlined />} loading={busy} onClick={() => run(pdf)}>
-        Download PDF
-      </Button>
-      <Dropdown trigger={["click"]} menu={{ items }} placement="bottomRight">
-        <Button type="primary" icon={<MoreOutlined />} aria-label="Other formats" title="Other formats" />
-      </Dropdown>
-    </Space.Compact>
+    <>
+      <Space.Compact>
+        <Button type="primary" icon={<DownloadOutlined />} loading={busy} onClick={() => run(pdf)}>
+          Download PDF
+        </Button>
+        <Dropdown trigger={["click"]} menu={{ items }} placement="bottomRight">
+          <Button type="primary" icon={<MoreOutlined />} aria-label="Other formats" title="Other formats" />
+        </Dropdown>
+      </Space.Compact>
+      <Modal
+        title="One more step for your language"
+        open={askPrint}
+        onCancel={() => setAskPrint(false)}
+        okText="Open the print window"
+        onOk={() => {
+          setAskPrint(false);
+          // After the window has closed, so it is not on the printed page.
+          setTimeout(() => window.print(), 400);
+        }}
+      >
+        <p>
+          Your browser can make this PDF, because it has the letters of your language. In the next window,
+          choose <strong>Save as PDF</strong> as the printer, then press Save. On an iPhone, press the
+          share button there and then Save to Files.
+        </p>
+      </Modal>
+    </>
   );
 }

@@ -81,7 +81,7 @@ function Editor({ saved }: { saved: SavedCv }) {
             activeKey={tab}
             onChange={setTab}
             items={[
-              { key: "edit", label: "Edit", children: <CvForm cv={cv} onChange={change} /> },
+              { key: "edit", label: "Edit", children: <CvForm cv={cv} onChange={change} onDone={() => setTab("layout")} /> },
               { key: "layout", label: "Design", children: <LayoutForm cv={cv} onChange={change} /> },
               {
                 key: "match",

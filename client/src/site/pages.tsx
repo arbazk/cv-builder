@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import templates from "../templates";
+import { ExampleDetail, Examples } from "./JobExamples";
 import { GuidePage, Guides } from "./Guides";
 import Home from "./Home";
 import Pricing from "./Pricing";
 import { TemplateDetail, Templates } from "./Templates";
+import examples from "./examples";
 import guides from "./guideTexts";
 import { homeQuestions, pricingQuestions, type Question } from "./questions";
 import templateAdvice from "./templateAdvice";
@@ -33,7 +35,7 @@ const pages: Page[] = [
     path: "/",
     title: "Free CV Builder with Live Preview | CV Builder",
     description:
-      "Write your CV and see the finished page as you type. Eight designs, a CV check, job match, and a PDF that hiring software can read. Free for one CV.",
+      `Write your CV and see the finished page as you type. ${templates.length} designs with or without a photo, a CV check, and a PDF that hiring software can read.`,
     content: <Home />,
     data: [
       {
@@ -49,9 +51,9 @@ const pages: Page[] = [
   },
   {
     path: "/templates",
-    title: "CV Templates: 8 Designs to Fill In Online | CV Builder",
+    title: `${templates.length} CV Templates With or Without Photo | CV Builder`,
     description:
-      "Compare eight CV templates, from classic to modern, and switch between them without writing anything again. All give a PDF with real text.",
+      `Compare ${templates.length} professional CV templates, all with a place for a photo, and switch between them without writing anything again.`,
     content: <Templates />,
   },
   ...templates.map((template) => ({
@@ -59,6 +61,18 @@ const pages: Page[] = [
     title: `${template.name} CV Template to Fill In Online | CV Builder`,
     description: templateAdvice[template.id].intro,
     content: <TemplateDetail template={template} />,
+  })),
+  {
+    path: "/examples",
+    title: "CV Examples by Job, from Labourer to CTO | CV Builder",
+    description: `${examples.length} complete CV examples, each with the sections that matter for the job. Open one, replace the text with yours and download a PDF.`,
+    content: <Examples />,
+  },
+  ...examples.map((example) => ({
+    path: `/examples/${example.id}`,
+    title: `${example.job} CV Example You Can Edit | CV Builder`,
+    description: example.intro,
+    content: <ExampleDetail example={example} />,
   })),
   {
     path: "/pricing",

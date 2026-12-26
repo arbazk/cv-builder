@@ -21,6 +21,7 @@ export default function SitePage({ page }: { page: Page }) {
         </Link>
         <nav aria-label="Main">
           <Link to="/templates">Templates</Link>
+          <Link to="/examples">Examples</Link>
           <Link to="/guides">Guides</Link>
           <Link to="/pricing">Pricing</Link>
           {hasAccount ? (
@@ -34,6 +35,7 @@ export default function SitePage({ page }: { page: Page }) {
       <footer className="site-footer">
         <nav aria-label="Footer">
           <Link to="/templates">CV templates</Link>
+          <Link to="/examples">CV examples</Link>
           <Link to="/guides">CV guides</Link>
           <Link to="/pricing">Pricing</Link>
           <Link to="/register">Create a CV</Link>

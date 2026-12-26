@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { accents, plans, sampleCv, type Cv, type TemplateId } from "shared";
-import templates from "../templates";
+import { accents, plans, type Cv, type TemplateId } from "shared";
+import templates, { findTemplate } from "../templates";
 import CvPicture from "../templates/CvPicture";
 import { StartButton } from "./SitePage";
+import examples from "./examples";
 import { homeQuestions, type Question } from "./questions";
+import showcase from "./showcase";
+
+const TO_TRY: TemplateId[] = ["boardroom", "portrait", "timeline", "profile", "studio", "heritage", "classic"];
 
 export const Questions = ({ list }: { list: Question[] }) => (
   <dl className="questions">
@@ -18,7 +22,7 @@ export const Questions = ({ list }: { list: Question[] }) => (
 );
 
 export default function Home() {
-  const [template, setTemplate] = useState<TemplateId>("modern");
+  const [template, setTemplate] = useState<TemplateId>("boardroom");
   const [accent, setAccent] = useState<Cv["accent"]>("#4b2f99");
 
   return (
@@ -34,10 +38,10 @@ export default function Home() {
           <p className="hint">Free for one CV. No card needed.</p>
         </div>
         <div className="hero-cv">
-          <CvPicture cv={{ ...sampleCv, template, accent }} width={420} />
+          <CvPicture cv={{ ...showcase(template), accent }} width={420} />
           <div className="hero-controls">
             <div className="choices" role="group" aria-label="Try a design">
-              {templates.map(({ id, name }) => (
+              {TO_TRY.map(findTemplate).map(({ id, name }) => (
                 <button type="button" key={id} aria-pressed={template === id} onClick={() => setTemplate(id)}>
                   {name}
                 </button>
@@ -96,19 +100,35 @@ export default function Home() {
       </section>
 
       <section className="wrap">
-        <h2>Eight designs, the same content</h2>
-        <p>Switch whenever you like. Nothing you typed has to be moved or written again.</p>
+        <h2>{templates.length} designs, the same content</h2>
+        <p>Switch whenever you like. Nothing you typed has to be moved or written again. Add a photo
+          where employers expect one, or leave it out.</p>
         <ul className="template-grid">
-          {templates.slice(0, 4).map((item) => (
+          {TO_TRY.slice(0, 4).map(findTemplate).map((item) => (
             <li key={item.id}>
               <Link to={`/templates/${item.id}`}>
-                <CvPicture cv={{ ...sampleCv, template: item.id }} width={240} />
+                <CvPicture cv={showcase(item.id)} width={240} />
                 <strong>{item.name}</strong>
               </Link>
             </li>
           ))}
         </ul>
         <Link to="/templates">See all CV templates</Link>
+      </section>
+
+      <section className="wrap">
+        <h2>From labourer to CTO</h2>
+        <p>
+          Tickets and start dates for a building site, board roles and budgets for an executive. Add the
+          sections your job needs, or start from a finished example.
+        </p>
+        <ul className="job-links">
+          {examples.map(({ id, job }) => (
+            <li key={id}>
+              <Link to={`/examples/${id}`}>{job}</Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="wrap">

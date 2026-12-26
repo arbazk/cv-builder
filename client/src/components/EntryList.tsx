@@ -8,6 +8,8 @@ type Input<Entry> = { key: Exclude<keyof Entry, "id"> & string; label: string; m
 
 type Props<Entry> = {
   title: string;
+  // For a list whose title is already on the page.
+  hideTitle?: boolean;
   addLabel: string;
   // The boxes in each entry.
   inputs: Input<Entry>[];
@@ -19,6 +21,7 @@ type Props<Entry> = {
 // One repeating section of the form, such as Education. Every value in an entry is text.
 export default function EntryList<Entry extends { id: string }>({
   title,
+  hideTitle,
   addLabel,
   inputs,
   entries,
@@ -36,7 +39,7 @@ export default function EntryList<Entry extends { id: string }>({
 
   return (
     <section className="list-field">
-      <h3>{title}</h3>
+      {!hideTitle && <h3>{title}</h3>}
       <SortableList
         className="list-entry"
         items={entries}
