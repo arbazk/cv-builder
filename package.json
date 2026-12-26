@@ -1,0 +1,14 @@
+{
+  "name": "cv-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Write a CV once, see it in three designs, download it or share it with a link",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "node scripts/demo.js",
+    "test": "npm test --prefix server && npm test --prefix client -- --watchAll=false"
+  }
+}

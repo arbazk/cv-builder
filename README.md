@@ -1,59 +1,78 @@
 # CV Builder
 
-## Overview
-CV Builder is a full-stack web application built using the MERN (MongoDB, Express.js, React.js, Node.js) stack. This application allows users to create and download CVs in PDF format. Whether you're a job seeker, a professional, or someone looking to create a polished CV, this tool provides a seamless experience.
+Write your CV once, see it live in three designs, then download it, print it or share it with a link. Built with React, Node.js, Express and MongoDB.
 
-## Features
-- **User-Friendly Interface:** Intuitive and easy-to-use interface for creating and customizing CVs.
-- **Dynamic Content Editing:** Edit and customize your CV content in real-time.
-- **PDF Download:** Generate and download your CV in PDF format for offline use or sharing.
-- **Secure User Authentication:** User accounts with secure authentication for a personalized experience.
+![The editor: the form on the left and the CV in the Sidebar design on the right](docs/editor.png)
 
-## Tech Stack
-- **Frontend:** React.js, HTML, CSS
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB
-- **PDF Generation:** [Include the library or tool used for PDF generation]
-- **User Authentication:** [Include the authentication mechanism used, e.g., JWT]
+## Try it in one command
 
-## Setup
-1. **Clone the Repository:**
-   ```bash
-   git clone https://github.com/arbazk/cv-builder.git
-   cd cv-builder
-Install Dependencies:
+You need [Node.js](https://nodejs.org) 20.19 or newer. The demo needs no database and no settings.
 
-cd client
-npm install
-cd ../server
-npm install
-Configure Environment Variables:
-
-Create a .env file in the server directory and add necessary environment variables.
-Run the Application:
-
-
-# Run the frontend
-cd client
+```bash
+git clone https://github.com/arbazk/cv-builder.git
+cd cv-builder
 npm start
+```
 
-# Run the backend
-cd ../server
-npm start
-Access the Application:
-Open your browser and navigate to http://localhost:3000 to use the CV Builder.
+The first start installs the packages and builds the app, which can take a few minutes. Then open http://localhost:3000 and choose **Open the demo account** (username `demo`, password `demo1234`). The demo keeps its data in memory, so it starts fresh every time.
 
-Contribution Guidelines
-Contributions are welcome! Follow these steps to contribute to the project:
+On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd start`. If port 3000 is taken, use `$env:PORT=3001; npm.cmd start`.
 
-Fork the repository.
-Create a new branch for your feature or bug fix.
-Commit your changes and push the branch to your fork.
-Submit a pull request, explaining your changes and any considerations for review.
-License
-This project is licensed under the MIT License.
+## What it does
 
-Feel free to explore, use, and contribute to make CV Builder even better!
+- **Live editor:** the CV changes as you type, in the Classic, Banner or Sidebar design.
+- **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. It runs in the browser, so the ad isn't sent anywhere.
+- **Share link:** a read-only page anyone can open, without your phone number or address. You can turn it off at any time.
+- **PDF and print:** Download PDF saves a picture of the page. Print, then "Save as PDF", gives a file with real text that hiring software can read.
+- **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts an hour.
 
+## How it is built
 
-Feel free to customize it further based on your specific project details and preferences.
+```
+client/            React app
+  src/pages/       one file per screen
+  src/templates/   the three designs
+  src/utils/       job matching and loading the user
+server/            Express API
+  routes/          user (needs a token) and public (shared CVs)
+  stores/          the same functions for MongoDB and for memory
+  demo/            starts the app with sample data
+scripts/demo.js    what "npm start" runs
+```
+
+Some decisions behind it:
+
+- **Two stores, one set of tests.** Routes talk to a store, not to Mongoose. That lets the demo run without a database, and the same tests check both stores.
+- **The token decides whose CV it is.** The API never takes a user id from the browser, so nobody can read or change someone else's CV.
+- **Designs are plain components.** Each takes the CV and returns markup. Adding one means writing a component and listing it in `client/src/templates/index.js`.
+
+| Method | Path | Token | What it does |
+| --- | --- | --- | --- |
+| POST | `/api/user/register` | no | Create an account |
+| POST | `/api/user/login` | no | Get a token |
+| GET | `/api/user/me` | yes | Read your CV |
+| PUT | `/api/user/me` | yes | Save your CV |
+| POST | `/api/user/share` | yes | Create or update the share link |
+| DELETE | `/api/user/share` | yes | Turn the share link off |
+| GET | `/api/public/cv/:shareId` | no | Read a shared CV |
+
+## Run it with MongoDB
+
+1. In `server`, copy `.env.example` to `.env`, then fill in `MONGODB_URL` and `JWT_SECRET_KEY`.
+2. Run `npm install` in both `server` and `client`.
+3. Run `npm run dev` in `server`, and `npm start` in `client`.
+4. Open http://localhost:3000.
+
+## Tests
+
+`npm test` in the main folder runs the API tests and the job match tests, once both folders have their packages. To test the MongoDB store as well, set `TEST_MONGODB_URL` to a test server. The tests use a database of their own, called `cv-builder-test`.
+
+## Next steps
+
+- Limit how often someone can try to log in
+- Keep several versions of a CV for different jobs
+- Make Download PDF produce real text, like Print does
+
+## License
+
+[MIT](LICENSE)
