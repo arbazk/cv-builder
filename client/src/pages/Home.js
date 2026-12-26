@@ -1,49 +1,34 @@
 import React from "react";
-import DefaultLayout from "../components/DefaultLayout";
-import template from "../resources/templates/template1.png";
-import template1 from "../resources/templates/template2.png";
-import { useNavigate } from "react-router-dom";
-const Home = () => {
-  const navigate = useNavigate();
-  const templates = [
-    {
-      title: "Simple Template",
-      image: template,
-    },
-    {
-      title: "Simple Template",
-      image: template1,
-    },
-    {
-      title: "Simple Template",
-      image: template,
-    },
-  ];
-  return (
-    <DefaultLayout>
-      <div className="home">
-        {templates.map((template, index) => {
-          return (
-            <>
-              <div className="template">
-                <img src={template.image} height="400" alt="" />
-                <div className="text">
-                  <p>{template.title}</p>
-                  <button
-                    onClick={() => {
-                      navigate(`/templates/${index + 1}`);
-                    }}
-                  >
-                    TRY
-                  </button>
-                </div>
-              </div>
-            </>
-          );
-        })}
-      </div>
-    </DefaultLayout>
-  );
-};
+import { Alert, Spin } from "antd";
+import { Link } from "react-router-dom";
+import Header from "../components/Header";
+import templates from "../templates";
+import useMe from "../utils/useMe";
 
-export default Home;
+export default function Home() {
+  const { user, error } = useMe();
+
+  return (
+    <>
+      <Header userName={user?.userName} />
+      <main className="page">
+        <h1>Choose a design</h1>
+        <p>Your details stay the same in every design, so you can switch at any time.</p>
+        {error && <Alert type="error" message={error} />}
+        {!user && !error && <Spin className="page-spinner" size="large" />}
+        {user && (
+          <div className="designs">
+            {templates.map(({ id, name, Component }) => (
+              <Link to={`/edit/${id}`} className="design" key={id}>
+                <div className="design-preview" aria-hidden="true">
+                  <Component cv={user} />
+                </div>
+                <span>{name}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
+    </>
+  );
+}

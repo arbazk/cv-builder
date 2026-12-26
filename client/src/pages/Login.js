@@ -1,64 +1,68 @@
 import React, { useEffect, useState } from "react";
-import { Button, Form, Input, Spin, message } from "antd";
-import "../resources/authentication.css";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { EyeInvisibleOutlined, EyeTwoTone } from "@ant-design/icons";
-const Login = () => {
+import { Button, Form, Input, message } from "antd";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import AuthCard from "../components/AuthCard";
+import { getConfig, getToken, login, setToken } from "../api/client";
+
+export default function Login() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [demo, setDemo] = useState(false);
 
-  const onFinish = async (values) => {
+  useEffect(() => {
+    getConfig()
+      .then((config) => setDemo(config.demo))
+      .catch(() => {});
+  }, []);
+
+  if (getToken()) return <Navigate to="/" replace />;
+
+  const signIn = async (values) => {
     setLoading(true);
     try {
-      const user = await axios.post("api/user/login", values);
-
-      message.success("Login successfull");
-      localStorage.setItem("user", JSON.stringify(user.data));
-      localStorage.setItem("token", user.data.token);
-      setLoading(false);
+      const { token } = await login(values);
+      setToken(token);
       navigate("/");
     } catch (error) {
+      message.error(error.message);
       setLoading(false);
-      message.error("Login failed");
     }
   };
 
-  useEffect(() => {
-    if (localStorage.getItem("user")) {
-      navigate("/home");
-    }
-  }, [navigate]);
-
   return (
-    <div className="auth-parent">
-      {loading && <Spin size="large" />}
-      <Form layout="vertical" onFinish={onFinish}>
-        <h1>Login</h1>
-        <hr />
-        <Form.Item name="userName" label="Username">
-          <Input />
+    <AuthCard title="Log in to CV Builder">
+      <Form layout="vertical" onFinish={signIn} requiredMark={false}>
+        <Form.Item
+          name="userName"
+          label="Username"
+          rules={[{ required: true, message: "Enter your username" }]}
+        >
+          <Input autoComplete="username" />
         </Form.Item>
         <Form.Item
           name="password"
           label="Password"
-          rules={[{ required: true, message: "Please input your Password!" }]}
+          rules={[{ required: true, message: "Enter your password" }]}
         >
-          <Input.Password
-            iconRender={(visible) =>
-              visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />
-            }
-          />
+          <Input.Password autoComplete="current-password" />
         </Form.Item>
-        <div className="d-flex align-items-center justify-content-between">
-          <Link to="/register">Click Here To Register</Link>
-          <Button type="primary" htmlType="submit">
-            LOGIN
-          </Button>
-        </div>
+        <Button type="primary" htmlType="submit" block loading={loading}>
+          Log in
+        </Button>
       </Form>
-    </div>
+      {demo && (
+        <Button
+          className="demo-button"
+          block
+          disabled={loading}
+          onClick={() => signIn({ userName: "demo", password: "demo1234" })}
+        >
+          Open the demo account
+        </Button>
+      )}
+      <p>
+        New here? <Link to="/register">Create an account</Link>
+      </p>
+    </AuthCard>
   );
-};
-
-export default Login;
+}

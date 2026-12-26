@@ -1,0 +1,114 @@
+/* A CV is always 794px wide, which is A4 at 96 dots per inch. */
+.cv {
+  width: 794px;
+  padding: 48px;
+  color: #2b303b;
+  background: white;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  font-weight: 400;
+}
+.cv h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.cv h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+.cv p,
+.cv ul {
+  margin: 4px 0 0;
+}
+.cv ul {
+  padding-left: 18px;
+}
+.cv-section {
+  margin-top: 24px;
+}
+.cv-contact {
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+.cv-photo {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cv-entry {
+  margin-bottom: 12px;
+  break-inside: avoid;
+}
+.cv-entry-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cv-entry-head span {
+  white-space: nowrap;
+}
+.cv-entry-head span,
+.cv-entry-detail {
+  color: #5d6474;
+}
+.cv .cv-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Classic: one column, thin lines */
+.cv-classic header {
+  text-align: center;
+}
+.cv-classic .cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 18px;
+  margin-top: 8px;
+}
+.cv-classic h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #aab0bd;
+}
+
+/* Banner: shaded headings */
+.cv-banner header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 4px double #6b7280;
+}
+.cv-banner h2 {
+  padding: 6px 12px;
+  background: #e4e7ed;
+}
+
+/* Sidebar: two columns */
+.cv-sidebar {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 1122px;
+  padding: 0;
+}
+.cv-sidebar aside {
+  padding: 40px 24px;
+  color: white;
+  background: #26324b;
+}
+.cv-sidebar .cv-main {
+  padding: 40px 36px;
+}
+.cv-sidebar .cv-skills {
+  display: block;
+}
+.cv-sidebar .cv-main h2 {
+  color: #26324b;
+}

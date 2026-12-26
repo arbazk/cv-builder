@@ -1,57 +1,46 @@
-import "./App.css";
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { ConfigProvider, Spin } from "antd";
+import { getToken } from "./api/client";
+
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const Home = lazy(() => import("./pages/Home"));
-const Templates = lazy(() => import("./pages/templates"));
+const Editor = lazy(() => import("./pages/Editor"));
+const SharedCv = lazy(() => import("./pages/SharedCv"));
 
-function App() {
+const Private = ({ children }) =>
+  getToken() ? children : <Navigate to="/login" replace />;
+
+export default function App() {
   return (
-    <>
+    <ConfigProvider theme={{ token: { colorPrimary: "#5b3fd6" } }}>
       <BrowserRouter>
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<Spin className="page-spinner" size="large" />}>
           <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/cv/:shareId" element={<SharedCv />} />
             <Route
               path="/"
               element={
-                <ProtectedRoutes>
+                <Private>
                   <Home />
-                </ProtectedRoutes>
+                </Private>
               }
             />
             <Route
-              path="/home"
+              path="/edit/:templateId"
               element={
-                <ProtectedRoutes>
-                  <Home />
-                </ProtectedRoutes>
+                <Private>
+                  <Editor />
+                </Private>
               }
             />
-            ,
-            <Route
-              path="/templates/:id"
-              element={
-                <ProtectedRoutes>
-                  <Templates />
-                </ProtectedRoutes>
-              }
-            />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </BrowserRouter>
-    </>
+    </ConfigProvider>
   );
-}
-
-export default App;
-
-export function ProtectedRoutes(props) {
-  if (localStorage.getItem("user")) {
-    return props.children;
-  } else {
-    return <Navigate to="/login" />;
-  }
 }

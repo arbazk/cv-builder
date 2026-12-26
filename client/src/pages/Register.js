@@ -1,96 +1,78 @@
-import React from "react";
-import { Button, Form, Input, Spin, message } from "antd";
-import "../resources/authentication.css";
+import React, { useState } from "react";
+import { Button, Form, Input, message } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import { EyeInvisibleOutlined, EyeTwoTone } from "@ant-design/icons";
-import axios from "axios";
+import AuthCard from "../components/AuthCard";
+import { register } from "../api/client";
 
-const Register = () => {
-  const [form] = Form.useForm();
-  const [loading, setLoading] = React.useState(false);
+export default function Register() {
   const navigate = useNavigate();
-  const onFinish = async (values) => {
+  const [loading, setLoading] = useState(false);
+
+  const createAccount = async ({ confirmPassword, ...values }) => {
     setLoading(true);
     try {
-      const response = await axios.post("/api/user/register", values);
-      setTimeout(() => {
-        setLoading(false);
-        message.success(response.data.message);
-        form.resetFields();
-        navigate("/login");
-      }, 500); // delay of 2 seconds
+      const { message: text } = await register(values);
+      message.success(text);
+      navigate("/login");
     } catch (error) {
-      setTimeout(() => {
-        setLoading(false);
-        message.error(error.response.data.message);
-        form.resetFields();
-      }, 500); // delay of 2 seconds
+      message.error(error.message);
+      setLoading(false);
     }
   };
 
   return (
-    <div className="auth-parent">
-      {loading && <Spin size="large" />}
-      <Form form={form} layout="vertical" onFinish={onFinish}>
-        <h1>Register</h1>
-        <hr />
+    <AuthCard title="Create an account">
+      <Form layout="vertical" onFinish={createAccount} requiredMark={false}>
         <Form.Item
           name="userName"
           label="Username"
-          rules={[{ required: true, message: "Please input your Username!" }]}
+          rules={[{ required: true, whitespace: true, message: "Choose a username" }]}
         >
-          <Input />
+          <Input autoComplete="username" />
         </Form.Item>
         <Form.Item
           name="email"
           label="Email"
           rules={[
-            { required: true, message: "Please input your Email!" },
-            { type: "email", message: "The input is not valid E-mail!" },
+            { required: true, message: "Enter your email" },
+            { type: "email", message: "Enter a valid email" },
           ]}
         >
-          <Input />
+          <Input autoComplete="email" />
         </Form.Item>
         <Form.Item
           name="password"
           label="Password"
           rules={[
-            { required: true, message: "Please input your Password!" },
-            { min: 8, message: "Password must be minimum 8 characters." },
+            { required: true, message: "Choose a password" },
+            { min: 8, message: "Use at least 8 characters" },
           ]}
         >
-          <Input.Password
-            iconRender={(visible) =>
-              visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />
-            }
-          />
+          <Input.Password autoComplete="new-password" />
         </Form.Item>
         <Form.Item
           name="confirmPassword"
-          label="Confirm Password"
+          label="Confirm password"
+          dependencies={["password"]}
           rules={[
-            { required: true, message: "Please confirm your Password!" },
+            { required: true, message: "Type the password again" },
             ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue("password") === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(new Error("Passwords do not match!"));
-              },
+              validator: (_, value) =>
+                !value || getFieldValue("password") === value
+                  ? Promise.resolve()
+                  : Promise.reject(new Error("The passwords don't match")),
             }),
           ]}
         >
-          <Input.Password />
+          <Input.Password autoComplete="new-password" />
         </Form.Item>
-        <div className="d-flex align-items-center justify-content-between">
-          <Link to="/login">Click Here To Login</Link>
-          <Button type="primary" htmlType="submit">
-            REGISTER
-          </Button>
-        </div>
+        <Button type="primary" htmlType="submit" block loading={loading}>
+          Create account
+        </Button>
       </Form>
-    </div>
+      <p>
+        Have an account? <Link to="/login">Log in</Link>
+      </p>
+    </AuthCard>
   );
-};
-
-export default Register;
+}

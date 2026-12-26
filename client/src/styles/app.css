@@ -1,0 +1,281 @@
+:root {
+  --brand: #5b3fd6;
+  --ink: #1f2430;
+  --muted: #5d6474;
+  --line: #dfe2ea;
+  --ground: #f5f6fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--ground);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.page-spinner {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+}
+
+/* Header and page */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 32px;
+  background: var(--brand);
+  color: white;
+}
+.brand,
+.brand:hover {
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.page {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 24px 32px;
+}
+.page > h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+/* Log in and register */
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: linear-gradient(135deg, #5b3fd6, #2f7fd1);
+}
+.auth-card {
+  width: min(400px, 100%);
+  padding: 28px;
+  border-radius: 12px;
+  background: white;
+}
+.auth-card h1 {
+  margin: 0 0 20px;
+  font-size: 22px;
+}
+.demo-button {
+  margin-top: 12px;
+}
+
+/* Choosing a design. Each card is the real design, scaled down. */
+.designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+.design {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.design-preview {
+  height: 380px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.design:hover .design-preview,
+.design:focus-visible .design-preview {
+  border-color: var(--brand);
+  box-shadow: 0 6px 20px rgb(91 63 214 / 20%);
+}
+.design-preview .cv {
+  flex: none;
+  transform: scale(0.36);
+  transform-origin: top center;
+}
+
+/* Editor */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.toolbar-actions,
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) auto;
+  gap: 24px;
+  align-items: start;
+}
+.editor-form {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+.editor-form,
+.editor-preview {
+  min-width: 0;
+}
+.editor-preview {
+  overflow-x: auto;
+}
+.paper {
+  width: 794px;
+  min-height: 1122px;
+  background: white;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 15%);
+}
+.personal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.list-field {
+  margin-bottom: 28px;
+}
+.list-field h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.list-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px 44px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.list-entry .ant-form-item {
+  margin: 0;
+}
+.list-entry > button {
+  position: absolute;
+  top: 12px;
+  right: 6px;
+}
+.photo-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.photo-input img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.match-result {
+  margin: 16px 0 0;
+  font-weight: 600;
+}
+.job-match h4 {
+  margin: 16px 0 8px;
+}
+.hint {
+  color: var(--muted);
+}
+.share-box {
+  max-width: 340px;
+}
+.share-box p {
+  margin-top: 0;
+}
+.share-actions {
+  margin-top: 10px;
+}
+.shared {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  overflow-x: auto;
+}
+
+@media (max-width: 1240px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .page,
+  .header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .personal,
+  .list-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Printing gives a PDF with real, selectable text. Only the CV itself is printed. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: white;
+  }
+  .header,
+  .toolbar,
+  .editor-form,
+  .no-print,
+  .ant-message,
+  .ant-popover {
+    display: none !important;
+  }
+  .page,
+  .shared {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .editor {
+    display: block;
+  }
+  .editor-preview,
+  .shared {
+    overflow: visible;
+  }
+  .paper {
+    width: auto;
+    min-height: 0;
+    box-shadow: none;
+  }
+  .cv {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
