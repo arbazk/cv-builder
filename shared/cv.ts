@@ -7,7 +7,12 @@ const line = z.string().max(300).default("");
 const paragraph = z.string().max(5000).default("");
 const list = <T extends z.ZodType>(entry: T) => z.array(entry).max(50).default([]);
 
+// Each entry keeps its id when it moves, so the form can follow it.
+export const newId = () => Math.random().toString(36).slice(2, 12);
+const id = z.string().max(40).default(newId);
+
 export const experienceSchema = z.object({
+  id,
   role: line,
   company: line,
   place: line,
@@ -15,16 +20,17 @@ export const experienceSchema = z.object({
   description: paragraph,
 });
 
-export const projectSchema = z.object({ title: line, years: line, description: paragraph });
+export const projectSchema = z.object({ id, title: line, years: line, description: paragraph });
 
 export const educationSchema = z.object({
+  id,
   qualification: line,
   institution: line,
   years: line,
   result: line,
 });
 
-export const skillSchema = z.object({ name: line, level: line });
+export const skillSchema = z.object({ id, name: line, level: line });
 
 export const templateIds = ["classic", "banner", "sidebar"] as const;
 

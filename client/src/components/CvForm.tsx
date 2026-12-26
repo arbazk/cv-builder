@@ -1,115 +1,106 @@
-import { Form, Input, Tabs, type FormInstance } from "antd";
+import { Tabs } from "antd";
 import type { Cv } from "shared";
-import ListField from "./ListField";
+import type { ChangeCv } from "../utils/useCvEditor";
+import EntryList from "./EntryList";
 import PhotoInput from "./PhotoInput";
+import TextField from "./TextField";
 
-const Personal = () => (
-  <div className="personal">
-    <Form.Item name="firstName" label="First name">
-      <Input />
-    </Form.Item>
-    <Form.Item name="lastName" label="Last name">
-      <Input />
-    </Form.Item>
-    <Form.Item
-      name="email"
-      label="Email"
-      rules={[{ type: "email", message: "Enter a valid email" }]}
-    >
-      <Input />
-    </Form.Item>
-    <Form.Item name="phone" label="Mobile number">
-      <Input />
-    </Form.Item>
-    <Form.Item name="website" label="Portfolio link">
-      <Input />
-    </Form.Item>
-    <Form.Item name="address" label="Address">
-      <Input />
-    </Form.Item>
-    <Form.Item className="wide" name="summary" label="Summary">
-      <Input.TextArea autoSize={{ minRows: 3 }} />
-    </Form.Item>
-    <Form.Item className="wide" name="image" label="Picture">
-      <PhotoInput />
-    </Form.Item>
-  </div>
-);
+type Props = { cv: Cv; onChange: ChangeCv };
 
-const Work = () => (
+const looksLikeEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text);
+
+function Personal({ cv, onChange }: Props) {
+  const field = (key: "firstName" | "lastName" | "email" | "phone" | "website" | "address" | "summary") => ({
+    id: key,
+    value: cv[key],
+    onChange: (value: string) => onChange({ [key]: value }, key),
+  });
+
+  return (
+    <div className="personal">
+      <TextField label="First name" {...field("firstName")} />
+      <TextField label="Last name" {...field("lastName")} />
+      <TextField
+        label="Email"
+        {...field("email")}
+        problem={cv.email && !looksLikeEmail(cv.email) ? "Enter a valid email" : undefined}
+      />
+      <TextField label="Mobile number" {...field("phone")} />
+      <TextField label="Portfolio link" {...field("website")} />
+      <TextField label="Address" {...field("address")} />
+      <TextField label="Summary" multiline {...field("summary")} />
+      <div className="field wide">
+        <span>Picture</span>
+        <PhotoInput value={cv.image} onChange={(image) => onChange({ image })} />
+      </div>
+    </div>
+  );
+}
+
+const Work = ({ cv, onChange }: Props) => (
   <>
-    <ListField
-      name="experience"
+    <EntryList
       title="Experience"
       addLabel="Add experience"
       inputs={[
         { key: "role", label: "Role" },
-        { key: "company", label: "Company", required: true },
+        { key: "company", label: "Company" },
         { key: "place", label: "Place" },
-        { key: "years", label: "Years, such as 2021 - 2023", required: true },
+        { key: "years", label: "Years, such as 2021 - 2023" },
         { key: "description", label: "What you did, one point per line", multiline: true },
       ]}
+      entries={cv.experience}
+      onChange={(experience, field) => onChange({ experience }, field)}
     />
-    <ListField
-      name="projects"
+    <EntryList
       title="Projects"
       addLabel="Add project"
       inputs={[
-        { key: "title", label: "Title", required: true },
+        { key: "title", label: "Title" },
         { key: "years", label: "Years" },
         { key: "description", label: "Description", multiline: true },
       ]}
+      entries={cv.projects}
+      onChange={(projects, field) => onChange({ projects }, field)}
     />
   </>
 );
 
-const Skills = () => (
+const Skills = ({ cv, onChange }: Props) => (
   <>
-    <ListField
-      name="skills"
+    <EntryList
       title="Skills"
       addLabel="Add skill"
       inputs={[
-        { key: "name", label: "Skill", required: true },
+        { key: "name", label: "Skill" },
         { key: "level", label: "Level, such as Advanced" },
       ]}
+      entries={cv.skills}
+      onChange={(skills, field) => onChange({ skills }, field)}
     />
-    <ListField
-      name="education"
+    <EntryList
       title="Education"
       addLabel="Add education"
       inputs={[
-        { key: "qualification", label: "Qualification", required: true },
-        { key: "institution", label: "Institution", required: true },
+        { key: "qualification", label: "Qualification" },
+        { key: "institution", label: "Institution" },
         { key: "years", label: "Years" },
         { key: "result", label: "Result" },
       ]}
+      entries={cv.education}
+      onChange={(education, field) => onChange({ education }, field)}
     />
   </>
 );
 
-type Props = {
-  form: FormInstance<Cv>;
-  cv: Cv;
-  onChange: (values: Partial<Cv>) => void;
-};
-
-export default function CvForm({ form, cv, onChange }: Props) {
+export default function CvForm(props: Props) {
   return (
-    <Form
-      form={form}
-      layout="vertical"
-      initialValues={cv}
-      onValuesChange={(_, values) => onChange(values)}
-    >
-      <Tabs
-        items={[
-          // forceRender keeps every tab in the form, so nothing is missing when it is checked and saved.
-          { key: "personal", label: "Personal", children: <Personal />, forceRender: true },
-          { key: "work", label: "Work", children: <Work />, forceRender: true },
-          { key: "skills", label: "Skills and education", children: <Skills />, forceRender: true },
-        ]}
-      />
-    </Form>
+    <Tabs
+      items={[
+        { key: "personal", label: "Personal", children: <Personal {...props} /> },
+        { key: "work", label: "Work", children: <Work {...props} /> },
+        { key: "skills", label: "Skills and education", children: <Skills {...props} /> },
+      ]}
+    />
   );
 }

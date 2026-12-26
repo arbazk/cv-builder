@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Button, Input, Popover, message } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
-import type { SavedCv } from "shared";
 import { messageOf, shareCv, stopSharing } from "../api/client";
 
 type Props = {
-  cv: SavedCv;
-  onChange: (cv: SavedCv) => void;
+  cvId: string;
+  shareId?: string;
+  onChange: (shareId?: string) => void;
   beforeShare: () => Promise<void>;
 };
 
-export default function ShareButton({ cv, onChange, beforeShare }: Props) {
+export default function ShareButton({ cvId, shareId, onChange, beforeShare }: Props) {
   const [busy, setBusy] = useState(false);
-  const link = cv.shareId ? `${window.location.origin}/cv/${cv.shareId}` : undefined;
+  const link = shareId ? `${window.location.origin}/cv/${shareId}` : "";
 
-  const run = async (action: () => Promise<SavedCv>) => {
+  const run = async (action: () => Promise<{ shareId?: string }>) => {
     setBusy(true);
     try {
-      onChange(await action());
+      onChange((await action()).shareId);
     } catch (error) {
       message.error(messageOf(error));
     } finally {
@@ -25,16 +25,15 @@ export default function ShareButton({ cv, onChange, beforeShare }: Props) {
     }
   };
 
-  // The link shows the saved CV, so save first.
-  const share = () =>
-    run(async () => {
-      await beforeShare();
-      return shareCv(cv.id);
-    });
+  // The link shows the saved CV, so make sure the last changes are in.
+  const share = async () => {
+    await beforeShare();
+    return shareCv(cvId);
+  };
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(link!);
+      await navigator.clipboard.writeText(link);
       message.success("Link copied");
     } catch {
       message.info("Select the link and copy it");
@@ -44,8 +43,8 @@ export default function ShareButton({ cv, onChange, beforeShare }: Props) {
   const content = (
     <div className="share-box">
       <p>
-        Anyone with the link can see this CV. Your phone number and address
-        are left out.
+        Anyone with the link can see this CV, including later changes. Your phone number and
+        address are left out.
       </p>
       {link ? (
         <>
@@ -54,16 +53,13 @@ export default function ShareButton({ cv, onChange, beforeShare }: Props) {
             <Button type="primary" onClick={copy}>
               Copy link
             </Button>
-            <Button onClick={share} loading={busy}>
-              Update
-            </Button>
-            <Button danger type="text" onClick={() => run(() => stopSharing(cv.id))} disabled={busy}>
+            <Button danger type="text" onClick={() => run(() => stopSharing(cvId))} loading={busy}>
               Stop sharing
             </Button>
           </div>
         </>
       ) : (
-        <Button type="primary" onClick={share} loading={busy}>
+        <Button type="primary" onClick={() => run(share)} loading={busy}>
           Create link
         </Button>
       )}

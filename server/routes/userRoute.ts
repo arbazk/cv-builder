@@ -65,7 +65,7 @@ export default function userRoute(store: Store) {
       }
 
       const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY!, {
-        expiresIn: "1h",
+        expiresIn: "12h",
       });
       res.json({ token, userName: user.userName });
     })

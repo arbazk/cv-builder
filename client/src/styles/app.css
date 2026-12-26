@@ -187,7 +187,20 @@ body {
 .personal {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 16px;
+  gap: 14px 16px;
+}
+.field label,
+.field > span {
+  display: block;
+  margin-bottom: 4px;
+}
+.problem {
+  margin: 4px 0 0;
+  color: #c4302b;
+}
+.save-status {
+  align-self: center;
+  color: var(--muted);
 }
 .wide {
   grid-column: 1 / -1;
@@ -208,9 +221,6 @@ body {
   padding: 12px 44px 12px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-}
-.list-entry .ant-form-item {
-  margin: 0;
 }
 .list-entry > button {
   position: absolute;

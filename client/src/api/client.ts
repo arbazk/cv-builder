@@ -30,7 +30,7 @@ async function send<Result>(method: string, url: string, data?: object): Promise
     return response.data;
   } catch (error) {
     const response = isAxiosError(error) ? error.response : undefined;
-    // A token lasts an hour. When the server refuses it, go back to the login page.
+    // A token lasts 12 hours. When the server refuses it, go back to the login page.
     if (response?.status === 401 && token) {
       endSession();
       window.location.assign("/login");
@@ -48,10 +48,17 @@ export const register = (account: NewAccount) =>
 export const login = (credentials: Credentials) =>
   send<Session>("POST", "/user/login", credentials);
 
-export const listCvs = () => send<SavedCv[]>("GET", "/cvs");
-export const getCv = (id: string) => send<SavedCv>("GET", `/cvs/${id}`);
+// Leaving the editor saves in the background. Reading waits for that, so it never shows an old version.
+let lastSave: Promise<unknown> = Promise.resolve();
+
+export const listCvs = () => lastSave.then(() => send<SavedCv[]>("GET", "/cvs"));
+export const getCv = (id: string) => lastSave.then(() => send<SavedCv>("GET", `/cvs/${id}`));
 export const createCv = (cv: Partial<Cv>) => send<SavedCv>("POST", "/cvs", cv);
-export const saveCv = (id: string, cv: Cv) => send<SavedCv>("PUT", `/cvs/${id}`, cv);
+export const saveCv = (id: string, cv: Cv) => {
+  const save = send<SavedCv>("PUT", `/cvs/${id}`, cv);
+  lastSave = save.catch(() => {});
+  return save;
+};
 export const deleteCv = (id: string) => send<void>("DELETE", `/cvs/${id}`);
 export const shareCv = (id: string) => send<SavedCv>("POST", `/cvs/${id}/share`);
 export const stopSharing = (id: string) => send<SavedCv>("DELETE", `/cvs/${id}/share`);

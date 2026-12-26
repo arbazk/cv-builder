@@ -44,8 +44,9 @@ const Points = ({ text }: { text?: string }) => {
   );
 };
 
-// The form adds an empty (undefined) entry before anything is typed, so skip those.
-const filled = <T,>(list?: (T | undefined)[]) => (list || []).filter((item) => item !== undefined);
+// The form adds a blank entry before anything is typed, so skip those.
+const filled = <T extends { id: string }>(list: T[]) =>
+  list.filter(({ id: _id, ...texts }) => Object.values(texts).some(Boolean));
 const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(", ");
 
 const Entry = ({
@@ -77,9 +78,9 @@ export const Summary = ({ cv, title = "Summary" }: WithCv & { title?: string }) 
 
 export const Experience = ({ cv }: WithCv) => (
   <Section title="Experience" show={filled(cv.experience).length > 0}>
-    {filled(cv.experience).map((job, index) => (
+    {filled(cv.experience).map((job) => (
       <Entry
-        key={index}
+        key={job.id}
         title={job.role || job.company}
         detail={job.role ? joined(job.company, job.place) : job.place}
         years={job.years}
@@ -91,9 +92,9 @@ export const Experience = ({ cv }: WithCv) => (
 
 export const Projects = ({ cv }: WithCv) => (
   <Section title="Projects" show={filled(cv.projects).length > 0}>
-    {filled(cv.projects).map((project, index) => (
+    {filled(cv.projects).map((project) => (
       <Entry
-        key={index}
+        key={project.id}
         title={project.title}
         years={project.years}
         text={project.description}
@@ -104,9 +105,9 @@ export const Projects = ({ cv }: WithCv) => (
 
 export const Education = ({ cv }: WithCv) => (
   <Section title="Education" show={filled(cv.education).length > 0}>
-    {filled(cv.education).map((item, index) => (
+    {filled(cv.education).map((item) => (
       <Entry
-        key={index}
+        key={item.id}
         title={item.qualification}
         detail={joined(item.institution, item.result)}
         years={item.years}
@@ -118,8 +119,8 @@ export const Education = ({ cv }: WithCv) => (
 export const Skills = ({ cv }: WithCv) => (
   <Section title="Skills" show={filled(cv.skills).length > 0}>
     <ul className="cv-skills">
-      {filled(cv.skills).map((skill, index) => (
-        <li key={index}>
+      {filled(cv.skills).map((skill) => (
+        <li key={skill.id}>
           {skill.name}
           {skill.level && <small> ({skill.level})</small>}
         </li>

@@ -108,7 +108,7 @@ for (const setup of setups) {
     });
 
     test("creates, reads, saves and deletes a CV", async () => {
-      const projects = [{ title: "CV Builder", description: "Makes PDF CVs", years: "2023" }];
+      const projects = [{ id: "one", title: "CV Builder", description: "Makes PDF CVs", years: "2023" }];
       const created = await call("POST", "/cvs", { token: ashaToken, body: { name: "Main" } });
       assert.equal(created.status, 201);
       assert.equal(created.body.template, "classic");

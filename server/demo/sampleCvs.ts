@@ -1,8 +1,7 @@
-import { emptyCv, type Cv } from "shared";
+import { cvSchema, type Cv } from "shared";
 
 // An invented person, so the demo never shows anyone's real details.
-export const mainCv: Cv = {
-  ...emptyCv,
+export const mainCv: Cv = cvSchema.parse({
   name: "Main CV",
   template: "sidebar",
   email: "maya.demo@example.com",
@@ -22,7 +21,7 @@ export const mainCv: Cv = {
     },
   ],
   skills: ["JavaScript", "TypeScript", "React", "Redux", "HTML", "CSS", "Node.js", "Jest", "Git"].map(
-    (name) => ({ name, level: "" })
+    (name) => ({ name })
   ),
   experience: [
     {
@@ -48,7 +47,7 @@ export const mainCv: Cv = {
       description: "Plans a week of meals and turns it into one shopping list.",
     },
   ],
-};
+});
 
 // The same CV, shortened for one job.
 export const jobCv: Cv = {

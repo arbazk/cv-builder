@@ -22,10 +22,11 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 
 - **A CV for each job:** keep several, and copy one to change it for a job. The original stays as it is.
 - **Live editor:** the CV changes as you type, in the Classic, Banner or Sidebar design.
+- **Autosave and undo:** changes save by themselves, and Ctrl + Z goes back up to 100 steps.
 - **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. The ad is saved with that CV.
 - **Share link:** a read-only page anyone can open, without your phone number or address. Each CV has its own link, and you can turn it off at any time.
 - **PDF and print:** Download PDF saves a picture of the page. Print, then "Save as PDF", gives a file with real text that hiring software can read.
-- **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts an hour. After ten wrong passwords, logging in is blocked for 15 minutes.
+- **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts 12 hours. After ten wrong passwords, logging in is blocked for 15 minutes.
 
 ## How it is built
 
