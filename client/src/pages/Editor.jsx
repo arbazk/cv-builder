@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, Button, Form, Segmented, Spin, Tabs, message } from "antd";
 import { DownloadOutlined, PrinterOutlined } from "@ant-design/icons";
 import { Navigate, useNavigate, useParams } from "react-router-dom";

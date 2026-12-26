@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Form, Input, message } from "antd";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";

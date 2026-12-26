@@ -1,3 +1,4 @@
+import { expect, test } from "vitest";
 import matchJob from "./matchJob";
 
 const cv = {

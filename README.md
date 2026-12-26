@@ -14,7 +14,7 @@ cd cv-builder
 npm start
 ```
 
-The first start installs the packages and builds the app, which can take a few minutes. Then open http://localhost:3000 and choose **Open the demo account** (username `demo`, password `demo1234`). The demo keeps its data in memory, so it starts fresh every time.
+The first start installs the packages and builds the app, which can take a minute or two. Then open http://localhost:3000 and choose **Open the demo account** (username `demo`, password `demo1234`). The demo keeps its data in memory, so it starts fresh every time.
 
 On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd start`. If port 3000 is taken, use `$env:PORT=3001; npm.cmd start`.
 
@@ -59,13 +59,13 @@ Some decisions behind it:
 ## Run it with MongoDB
 
 1. In `server`, copy `.env.example` to `.env`, then fill in `MONGODB_URL` and `JWT_SECRET_KEY`.
-2. Run `npm install` in both `server` and `client`.
-3. Run `npm run dev` in `server`, and `npm start` in `client`.
+2. Run `npm install` in the main folder.
+3. Run `npm run dev -w server` in one terminal and `npm run dev -w client` in another.
 4. Open http://localhost:3000.
 
 ## Tests
 
-`npm test` in the main folder runs the API tests and the job match tests, once both folders have their packages. To test the MongoDB store as well, set `TEST_MONGODB_URL` to a test server. The tests use a database of their own, called `cv-builder-test`.
+`npm test` runs the API tests and the job match tests. To test the MongoDB store as well, set `TEST_MONGODB_URL` to a test server. The tests use a database of their own, called `cv-builder-test`.
 
 ## Next steps
 

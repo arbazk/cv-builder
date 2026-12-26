@@ -1,5 +1,5 @@
 {
-  "name": "cv-builder",
+  "name": "server",
   "version": "1.0.0",
   "description": "REST API for CV Builder: accounts, sign-in and saved CVs",
   "main": "server.js",

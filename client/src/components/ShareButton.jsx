@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Button, Input, Popover, message } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
 import { shareCv, stopSharing } from "../api/client";

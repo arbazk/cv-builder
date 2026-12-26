@@ -1,4 +1,3 @@
-import React from "react";
 import { Contact, Education, Experience, Photo, Projects, Section, Skills, Summary, fullName } from "./parts";
 
 export default function Sidebar({ cv }) {

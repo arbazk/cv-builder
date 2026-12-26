@@ -9,6 +9,10 @@
   },
   "scripts": {
     "start": "node scripts/demo.js",
-    "test": "npm test --prefix server && npm test --prefix client -- --watchAll=false"
-  }
+    "test": "npm test --workspaces"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ]
 }

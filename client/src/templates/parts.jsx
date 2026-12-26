@@ -1,4 +1,3 @@
-import React from "react";
 
 export const fullName = (cv) =>
   [cv.firstName, cv.lastName].filter(Boolean).join(" ") || "Your name";

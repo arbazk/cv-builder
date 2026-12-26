@@ -6,7 +6,6 @@ const path = require("path");
 
 const root = path.join(__dirname, "..");
 const client = path.join(root, "client");
-const server = path.join(root, "server");
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 20 || (major === 20 && minor < 19)) {
@@ -15,13 +14,12 @@ if (major < 20 || (major === 20 && minor < 19)) {
   process.exit(1);
 }
 
-function npm(command, cwd) {
+function npm(command) {
   // On Windows npm is a .cmd file, which Node can only start through a shell.
   const { status } = spawnSync(`npm ${command}`, {
-    cwd,
+    cwd: root,
     stdio: "inherit",
     shell: true,
-    env: { ...process.env, BROWSERSLIST_IGNORE_OLD_DATA: "1" },
   });
   if (status !== 0) process.exit(status || 1);
 }
@@ -37,18 +35,16 @@ function newest(folder) {
   );
 }
 
-for (const folder of [server, client]) {
-  const installed = path.join(folder, "node_modules/.package-lock.json");
-  if (modifiedAt(installed) < modifiedAt(path.join(folder, "package-lock.json"))) {
-    console.log(`Installing packages for ${path.basename(folder)}. This can take a few minutes.`);
-    npm("ci --no-audit --no-fund --loglevel=error", folder);
-  }
+const installed = path.join(root, "node_modules/.package-lock.json");
+if (modifiedAt(installed) < modifiedAt(path.join(root, "package-lock.json"))) {
+  console.log("Installing packages. This can take a few minutes.");
+  npm("ci --no-audit --no-fund --loglevel=error");
 }
 
 const built = modifiedAt(path.join(client, "build/index.html"));
 if (built < Math.max(newest(path.join(client, "src")), newest(path.join(client, "public")))) {
-  console.log("Building the app. This takes about a minute.");
-  npm("run build --silent", client);
+  console.log("Building the app...");
+  npm("run build --silent -w client");
 }
 
 require("../server/demo");

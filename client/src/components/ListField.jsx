@@ -1,4 +1,3 @@
-import React from "react";
 import { Button, Form, Input } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 

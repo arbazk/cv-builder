@@ -16,10 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --prefix server
-      - run: npm ci --prefix client
+      - run: npm ci
       - run: npm test
-      - run: npm run build --prefix client
+      - run: npm run build -w client
 
   mongodb:
     runs-on: ubuntu-latest
@@ -32,7 +31,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --prefix server
-      - run: npm test --prefix server
+      - run: npm ci
+      - run: npm test -w server
         env:
           TEST_MONGODB_URL: mongodb://127.0.0.1:27017

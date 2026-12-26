@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Result, Spin } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
 import { useParams } from "react-router-dom";

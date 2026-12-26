@@ -1,4 +1,3 @@
-import React from "react";
 import { Form, Input, Tabs } from "antd";
 import ListField from "./ListField";
 import PhotoInput from "./PhotoInput";
