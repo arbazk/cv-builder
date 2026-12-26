@@ -1,110 +1,110 @@
 const express = require("express");
-const UserModel = require("../models/UserModel");
-const bcrypt = require("bcrypt");
-const Jwt = require("jsonwebtoken");
-const router = express.Router();
-const jwtKey = "cv-builder";
-require("dotenv").config();
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { randomBytes } = require("crypto");
+const verifyToken = require("../middleware/verifyToken");
+const handle = require("../middleware/handle");
+const { readChanges, toOwner } = require("../lib/cv");
 
-router.post("/login", async (req, res) => {
-  try {
-    const user = await UserModel.findOne({ userName: req.body.userName });
-    if (user && (await bcrypt.compare(req.body.password, user.password))) {
-      const token = Jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, {
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+
+module.exports = function userRoute(store) {
+  const router = express.Router();
+
+  router.post(
+    "/register",
+    handle(async (req, res) => {
+      const { userName, email, password } = req.body;
+      if (![userName, email, password].every(isText)) {
+        return res
+          .status(400)
+          .json({ message: "Username, email and password are required" });
+      }
+      if (password.length < 8) {
+        return res
+          .status(400)
+          .json({ message: "Password must be at least 8 characters" });
+      }
+
+      const existingUser = await store.findByLogin({ email, userName });
+      if (existingUser) {
+        const taken = existingUser.email === email ? "Email" : "Username";
+        return res.status(409).json({ message: `${taken} already exists` });
+      }
+
+      await store.create({
+        userName,
+        email,
+        password: await bcrypt.hash(password, 10),
+      });
+      res.status(201).json({ message: "Account created, please log in" });
+    })
+  );
+
+  router.post(
+    "/login",
+    handle(async (req, res) => {
+      const { userName, password } = req.body;
+      const user =
+        isText(userName) && isText(password)
+          ? await store.findByUserName(userName)
+          : null;
+
+      if (!user || !(await bcrypt.compare(password, user.password))) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, {
         expiresIn: "1h",
       });
-      res.status(200).send({ id: user._id, token: token });
-    } else {
-      res.status(400).send("Invalid username or password");
-    }
-  } catch (error) {
-    res.status(400).json(error);
-  }
-});
+      res.json({ token });
+    })
+  );
 
-router.post("/register", async (req, res) => {
-  try {
-    const { email, userName, password } = req.body;
-    const existingUser = await UserModel.findOne({
-      $or: [{ email }, { userName }],
-    });
-    if (existingUser) {
-      if (existingUser.email === email) {
-        return res.status(400).json({ message: "Email already exists" });
-      }
-      if (existingUser.userName === userName) {
-        return res.status(400).json({ message: "Username already exists" });
-      }
-    }
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = new UserModel({
-      ...req.body,
-      password: hashedPassword,
-    });
+  // Everything below works on the signed-in user from the token, never on an id sent by the browser.
+  router.use(verifyToken);
 
-    // rest of your code...
-  } catch (error) {
-    res.status(400).json(error);
-  }
-});
+  const sendUser = (res, user) =>
+    user
+      ? res.json(toOwner(user))
+      : res.status(404).json({ message: "User not found" });
 
-router.post("/update", verifyToken, async (req, res) => {
-  const { _id, base64, ...rest } = req.body;
+  router.get(
+    "/me",
+    handle(async (req, res) => sendUser(res, await store.findById(req.userId)))
+  );
 
-  try {
-    // Use findByIdAndUpdate for simplicity when querying by _id
-    await UserModel.findByIdAndUpdate(_id, { image: base64, ...rest });
+  router.put(
+    "/me",
+    handle(async (req, res) => {
+      const { changes, error } = readChanges(req.body);
+      if (error) return res.status(400).json({ message: error });
+      sendUser(res, await store.update(req.userId, changes));
+    })
+  );
 
-    // Retrieve the updated user
-    const user = await UserModel.findById(_id);
+  router.post(
+    "/share",
+    handle(async (req, res) => {
+      const user = await store.findById(req.userId);
+      if (!user) return sendUser(res, null);
+      sendUser(
+        res,
+        await store.update(req.userId, {
+          // Sharing again keeps the same link and only changes the design.
+          shareId: user.shareId || randomBytes(12).toString("base64url"),
+          shareTemplate: String(req.body.template || "classic"),
+        })
+      );
+    })
+  );
 
-    res.send({
-      _id: user._id,
-      // Use the existing token from the request
-      token: req.token,
-    });
-  } catch (error) {
-    // Handle different types of errors
-    if (error.name === "ValidationError") {
-      return res
-        .status(422)
-        .json({ error: "Validation error", details: error.message });
-    }
+  router.delete(
+    "/share",
+    handle(async (req, res) =>
+      sendUser(res, await store.stopSharing(req.userId))
+    )
+  );
 
-    return res.status(500).json({ error: "Internal server error", raw: error });
-  }
-});
-
-router.get("/getUser", verifyToken, async (req, res) => {
-  try {
-    const user = await UserModel.findOne({ _id: req.query.id });
-    if (!user) {
-      return res.status(404).send({ message: "User not found" });
-    }
-    res.status(200).send(user);
-  } catch (error) {
-    res.status(400).json(error);
-  }
-});
-
-function verifyToken(req, res, next) {
-  const bearerHeader = req.headers["authorization"];
-
-  if (!bearerHeader) {
-    return res.status(403).send({ message: "No token provided." });
-  }
-
-  const token = bearerHeader.split(" ")[1]; // Split at the space and take the second part
-
-  Jwt.verify(token, process.env.JWT_SECRET_KEY, (err, decoded) => {
-    if (err) {
-      return res.status(500).send({ message: "Failed to authenticate token." });
-    }
-
-    // If everything is good, save the decoded info to request for use in other routes
-    req.userId = decoded._id;
-    next();
-  });
-}
-
-module.exports = router;
+  return router;
+};

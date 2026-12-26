@@ -1,51 +1,29 @@
 const mongoose = require("mongoose");
+
+const text = { type: String, default: "" };
+const list = { type: Array, default: [] };
+
 const userSchema = new mongoose.Schema(
   {
-    userName: {
-      type: String,
-      required: true,
-    },
-    password: {
-      type: String,
-      required: true,
-    },
-    firstName: {
-      type: String,
-      default: "",
-    },
-    lastName: {
-      type: String,
-      default: "",
-    },
-    email: {
-      type: String,
-      default: "",
-    },
-    mobileNo: {
-      type: String,
-      default: "",
-    },
-    portfolio: {
-      type: String,
-      default: "",
-    },
-    careerObjective: {
-      type: String,
-      default: "",
-    },
-    address: {
-      type: String,
-      default: "",
-    },
-    education: { type: Array, default: [] },
-    skills: { type: Array, default: [] },
-    experience: { type: Array, default: [] },
-    projects: { type: Array, default: [] },
-    image: { type: String, default: "" },
+    userName: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    email: text,
+    firstName: text,
+    lastName: text,
+    mobileNo: text,
+    portfolio: text,
+    careerObjective: text,
+    address: text,
+    image: text,
+    education: list,
+    skills: list,
+    experience: list,
+    projects: list,
+    // Set only while the CV is shared. "sparse" lets everyone else leave it out.
+    shareId: { type: String, unique: true, sparse: true },
+    shareTemplate: { type: String },
   },
   { timestamps: true }
 );
 
-const UserModel = mongoose.model("users", userSchema);
-
-module.exports = UserModel;
+module.exports = mongoose.model("users", userSchema);

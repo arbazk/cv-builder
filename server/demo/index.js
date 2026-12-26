@@ -1,0 +1,32 @@
+// Runs the whole app without MongoDB or a .env file. Data lives in memory and resets on restart.
+const { randomBytes } = require("crypto");
+const bcrypt = require("bcryptjs");
+const createApp = require("../app");
+const createMemoryStore = require("../stores/memoryStore");
+const sampleUser = require("./sampleUser");
+
+const PORT = process.env.PORT || 3000;
+process.env.JWT_SECRET_KEY = randomBytes(32).toString("hex");
+
+async function start() {
+  const store = createMemoryStore();
+  await store.create({
+    ...sampleUser,
+    password: await bcrypt.hash("demo1234", 10),
+  });
+  createApp({ store, demo: true })
+    .listen(PORT, () => {
+      console.log(`\nCV Builder demo is ready: http://localhost:${PORT}`);
+      console.log("Username: demo   Password: demo1234   Stop: Ctrl + C\n");
+    })
+    .on("error", (err) => {
+      console.error(
+        err.code === "EADDRINUSE"
+          ? `Port ${PORT} is already in use. Close the other app, or set PORT to another number.`
+          : err.message
+      );
+      process.exit(1);
+    });
+}
+
+start();
