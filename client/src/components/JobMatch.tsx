@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { Input, Progress, Tag } from "antd";
-import type { Cv } from "shared";
+import { withoutHidden, type Cv } from "shared";
 import matchJob from "../utils/matchJob";
 
 type Props = { cv: Cv; onChange: (jobAd: string) => void };
 
 export default function JobMatch({ cv, onChange }: Props) {
   const { jobAd } = cv;
-  const { matched, missing, percent } = useMemo(() => matchJob(jobAd, cv), [jobAd, cv]);
+  const { matched, missing, percent } = useMemo(() => matchJob(jobAd, withoutHidden(cv)), [jobAd, cv]);
 
   return (
     <section className="job-match">

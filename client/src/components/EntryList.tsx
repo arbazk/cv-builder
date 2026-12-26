@@ -1,6 +1,7 @@
 import { Button } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { newId } from "shared";
+import SortableList from "./SortableList";
 import TextField from "./TextField";
 
 type Input<Entry> = { key: Exclude<keyof Entry, "id"> & string; label: string; multiline?: boolean };
@@ -36,27 +37,34 @@ export default function EntryList<Entry extends { id: string }>({
   return (
     <section className="list-field">
       <h3>{title}</h3>
-      {entries.map((entry, index) => (
-        <div className="list-entry" key={entry.id}>
-          {inputs.map(({ key, label, multiline }) => (
-            <TextField
-              key={key}
-              compact
-              label={label}
-              multiline={multiline}
-              value={entry[key] as string}
-              onChange={(value) => edit(entry.id, key, value)}
+      <SortableList
+        className="list-entry"
+        items={entries}
+        nameOf={(_entry, index) => `${title.toLowerCase()} ${index + 1}`}
+        onMove={(moved) => onChange(moved)}
+      >
+        {(entry, index) => (
+          <>
+            {inputs.map(({ key, label, multiline }) => (
+              <TextField
+                key={key}
+                compact
+                label={label}
+                multiline={multiline}
+                value={entry[key] as string}
+                onChange={(value) => edit(entry.id, key, value)}
+              />
+            ))}
+            <Button
+              type="text"
+              danger
+              icon={<DeleteOutlined />}
+              aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
+              onClick={() => onChange(entries.filter(({ id }) => id !== entry.id))}
             />
-          ))}
-          <Button
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            aria-label={`Remove ${title.toLowerCase()} ${index + 1}`}
-            onClick={() => onChange(entries.filter(({ id }) => id !== entry.id))}
-          />
-        </div>
-      ))}
+          </>
+        )}
+      </SortableList>
       <Button type="dashed" icon={<PlusOutlined />} onClick={add}>
         {addLabel}
       </Button>

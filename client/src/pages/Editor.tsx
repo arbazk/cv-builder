@@ -8,6 +8,7 @@ import { getCv } from "../api/client";
 import CvForm from "../components/CvForm";
 import Header from "../components/Header";
 import JobMatch from "../components/JobMatch";
+import LayoutForm from "../components/LayoutForm";
 import SaveStatus from "../components/SaveStatus";
 import ShareButton from "../components/ShareButton";
 import templates from "../templates";
@@ -75,6 +76,7 @@ function Editor({ saved }: { saved: SavedCv }) {
             type="card"
             items={[
               { key: "edit", label: "Edit", children: <CvForm cv={cv} onChange={change} /> },
+              { key: "layout", label: "Layout", children: <LayoutForm cv={cv} onChange={change} /> },
               {
                 key: "match",
                 label: "Match a job",

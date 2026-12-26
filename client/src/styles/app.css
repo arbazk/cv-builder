@@ -218,14 +218,47 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 12px;
-  padding: 12px 44px 12px 12px;
+  padding: 12px 44px 12px 36px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.list-entry > button {
+.list-entry > .ant-btn {
   position: absolute;
   top: 12px;
   right: 6px;
+}
+.drag-handle {
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.list-entry > .drag-handle {
+  position: absolute;
+  top: 12px;
+  left: 5px;
+}
+.list-entry.dragging,
+.section-row.dragging {
+  position: relative;
+  z-index: 1;
+  background: white;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+}
+.section-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin-bottom: 8px;
+  padding: 6px 12px 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.section-row > span {
+  flex: 1;
 }
 .photo-input {
   display: flex;

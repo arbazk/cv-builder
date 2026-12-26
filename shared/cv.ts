@@ -32,12 +32,21 @@ export const educationSchema = z.object({
 
 export const skillSchema = z.object({ id, name: line, level: line });
 
+// The order here is the order of a new CV.
+export const sectionIds = ["summary", "experience", "projects", "education", "skills"] as const;
+export const sectionSchema = z.object({
+  id: z.enum(sectionIds),
+  hidden: z.boolean().default(false),
+});
+
 export const templateIds = ["classic", "banner", "sidebar"] as const;
 
 export const cvSchema = z.object({
   // For the owner only, to tell their CVs apart.
   name: z.string().trim().min(1).max(100).default("My CV"),
   template: z.enum(templateIds).default("classic"),
+  // The order of the sections, and which ones are left out.
+  sections: list(sectionSchema),
   // The job ad this CV is written for.
   jobAd: z.string().max(20_000).default(""),
   firstName: line,
@@ -63,6 +72,7 @@ export type Cv = z.infer<typeof cvSchema>;
 export type Experience = z.infer<typeof experienceSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type Education = z.infer<typeof educationSchema>;
+export type Section = z.infer<typeof sectionSchema>;
 export type Skill = z.infer<typeof skillSchema>;
 
 export const emptyCv: Cv = cvSchema.parse({});
@@ -72,7 +82,25 @@ export type TemplateId = Cv["template"];
 // A CV as the API returns it to its owner.
 export type SavedCv = Cv & { id: string; updatedAt: string; shareId?: string };
 
-// A shared link can end up anywhere, so contact details at home and notes to yourself stay private.
-const PRIVATE = { phone: "", address: "", name: "", jobAd: "" };
+// Every section exactly once, in the owner's order. Ones the CV does not mention come last.
+export function sectionsOf({ sections }: Pick<Cv, "sections">): Section[] {
+  const saved = new Map(sections.map((section) => [section.id, section]));
+  const missing = sectionIds.filter((id) => !saved.has(id));
+  return [...saved.values(), ...missing.map((id) => ({ id, hidden: false }))];
+}
 
-export const toPublicCv = (cv: Cv): Cv => ({ ...cv, ...PRIVATE });
+// The CV as a reader sees it: what is in hidden sections is gone.
+export function withoutHidden(cv: Cv): Cv {
+  const hidden = sectionsOf(cv).filter((section) => section.hidden);
+  return { ...cv, ...Object.fromEntries(hidden.map(({ id }) => [id, emptyCv[id]])) };
+}
+
+// A shared link can end up anywhere, so contact details at home, notes to yourself
+// and hidden sections never leave the server.
+export const toPublicCv = (cv: Cv): Cv => ({
+  ...withoutHidden(cv),
+  phone: "",
+  address: "",
+  name: "",
+  jobAd: "",
+});

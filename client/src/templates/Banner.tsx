@@ -1,5 +1,5 @@
 import type { Cv } from "shared";
-import { Contact, Education, Experience, Photo, Projects, Skills, Summary, fullName } from "./parts";
+import { Contact, Photo, Sections, fullName } from "./parts";
 
 export default function Banner({ cv }: { cv: Cv }) {
   return (
@@ -11,11 +11,7 @@ export default function Banner({ cv }: { cv: Cv }) {
         </div>
         <Photo cv={cv} />
       </header>
-      <Summary cv={cv} />
-      <Education cv={cv} />
-      <Experience cv={cv} />
-      <Projects cv={cv} />
-      <Skills cv={cv} />
+      <Sections cv={cv} />
     </div>
   );
 }

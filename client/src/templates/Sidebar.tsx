@@ -1,5 +1,5 @@
 import type { Cv } from "shared";
-import { Contact, Education, Experience, Photo, Projects, Section, Skills, Summary, fullName } from "./parts";
+import { Contact, Photo, Section, Sections, fullName } from "./parts";
 
 export default function Sidebar({ cv }: { cv: Cv }) {
   return (
@@ -9,14 +9,11 @@ export default function Sidebar({ cv }: { cv: Cv }) {
         <Section title="Contact">
           <Contact cv={cv} />
         </Section>
-        <Skills cv={cv} />
+        <Sections cv={cv} only={["skills"]} />
       </aside>
       <div className="cv-main">
         <h1>{fullName(cv)}</h1>
-        <Summary cv={cv} title="About" />
-        <Experience cv={cv} />
-        <Projects cv={cv} />
-        <Education cv={cv} />
+        <Sections cv={cv} except={["skills"]} />
       </div>
     </div>
   );

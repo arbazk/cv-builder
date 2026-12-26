@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import type { Cv } from "shared";
+import type { ComponentType, ReactNode } from "react";
+import { sectionsOf, type Cv, type Section as SectionSetting } from "shared";
 
 type WithCv = { cv: Cv };
 
@@ -70,14 +70,14 @@ const Entry = ({
   </article>
 );
 
-export const Summary = ({ cv, title = "Summary" }: WithCv & { title?: string }) => (
-  <Section title={title} show={Boolean(cv.summary)}>
+const Summary = ({ cv }: WithCv) => (
+  <Section title={sectionTitles.summary} show={Boolean(cv.summary)}>
     <p>{cv.summary}</p>
   </Section>
 );
 
-export const Experience = ({ cv }: WithCv) => (
-  <Section title="Experience" show={filled(cv.experience).length > 0}>
+const Experience = ({ cv }: WithCv) => (
+  <Section title={sectionTitles.experience} show={filled(cv.experience).length > 0}>
     {filled(cv.experience).map((job) => (
       <Entry
         key={job.id}
@@ -90,8 +90,8 @@ export const Experience = ({ cv }: WithCv) => (
   </Section>
 );
 
-export const Projects = ({ cv }: WithCv) => (
-  <Section title="Projects" show={filled(cv.projects).length > 0}>
+const Projects = ({ cv }: WithCv) => (
+  <Section title={sectionTitles.projects} show={filled(cv.projects).length > 0}>
     {filled(cv.projects).map((project) => (
       <Entry
         key={project.id}
@@ -103,8 +103,8 @@ export const Projects = ({ cv }: WithCv) => (
   </Section>
 );
 
-export const Education = ({ cv }: WithCv) => (
-  <Section title="Education" show={filled(cv.education).length > 0}>
+const Education = ({ cv }: WithCv) => (
+  <Section title={sectionTitles.education} show={filled(cv.education).length > 0}>
     {filled(cv.education).map((item) => (
       <Entry
         key={item.id}
@@ -116,8 +116,8 @@ export const Education = ({ cv }: WithCv) => (
   </Section>
 );
 
-export const Skills = ({ cv }: WithCv) => (
-  <Section title="Skills" show={filled(cv.skills).length > 0}>
+const Skills = ({ cv }: WithCv) => (
+  <Section title={sectionTitles.skills} show={filled(cv.skills).length > 0}>
     <ul className="cv-skills">
       {filled(cv.skills).map((skill) => (
         <li key={skill.id}>
@@ -136,3 +136,35 @@ export const Contact = ({ cv }: WithCv) => (
     ))}
   </address>
 );
+
+type SectionId = SectionSetting["id"];
+
+const sections: Record<SectionId, ComponentType<WithCv>> = {
+  summary: Summary,
+  experience: Experience,
+  projects: Projects,
+  education: Education,
+  skills: Skills,
+};
+
+export const sectionTitles: Record<SectionId, string> = {
+  summary: "Summary",
+  experience: "Experience",
+  projects: "Projects",
+  education: "Education",
+  skills: "Skills",
+};
+
+// The sections in the owner's order, without the hidden ones. A design with two columns
+// uses "only" and "except" to say what goes where.
+export const Sections = ({
+  cv,
+  only,
+  except = [],
+}: WithCv & { only?: SectionId[]; except?: SectionId[] }) =>
+  sectionsOf(cv)
+    .filter(({ id, hidden }) => !hidden && !except.includes(id) && (!only || only.includes(id)))
+    .map(({ id }) => {
+      const Part = sections[id];
+      return <Part cv={cv} key={id} />;
+    });
