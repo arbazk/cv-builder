@@ -1,9 +1,10 @@
-const express = require("express");
-const handle = require("../middleware/handle");
-const { toPublic } = require("../lib/cv");
+import { Router } from "express";
+import { toPublic } from "../lib/cv";
+import handle from "../middleware/handle";
+import type { Store } from "../stores/types";
 
-module.exports = function publicRoute(store) {
-  const router = express.Router();
+export default function publicRoute(store: Store) {
+  const router = Router();
 
   router.get(
     "/cv/:shareId",
@@ -17,4 +18,4 @@ module.exports = function publicRoute(store) {
   );
 
   return router;
-};
+}

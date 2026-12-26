@@ -1,7 +1,7 @@
-require("dotenv").config();
-const mongoose = require("mongoose");
-const createApp = require("./app");
-const mongoStore = require("./stores/mongoStore");
+import "dotenv/config";
+import mongoose from "mongoose";
+import createApp from "./app";
+import mongoStore from "./stores/mongoStore";
 
 const { MONGODB_URL, JWT_SECRET_KEY, PORT = 5000 } = process.env;
 
@@ -17,7 +17,7 @@ async function start() {
   );
 }
 
-start().catch((err) => {
+start().catch((err: Error) => {
   console.error(err.message);
   process.exit(1);
 });

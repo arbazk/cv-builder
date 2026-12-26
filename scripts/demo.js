@@ -47,4 +47,8 @@ if (built < Math.max(newest(path.join(client, "src")), newest(path.join(client, 
   npm("run build --silent -w client");
 }
 
-require("../server/demo");
+// The server is TypeScript, and tsx lets Node run it directly.
+spawnSync(process.execPath, ["--import", "tsx", "server/demo/index.ts"], {
+  cwd: root,
+  stdio: "inherit",
+});

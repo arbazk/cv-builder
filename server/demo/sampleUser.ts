@@ -1,5 +1,5 @@
 // An invented person, so the demo never shows anyone's real details.
-module.exports = {
+const sampleUser = {
   userName: "demo",
   email: "maya.demo@example.com",
   firstName: "Maya",
@@ -45,3 +45,5 @@ module.exports = {
     },
   ],
 };
+
+export default sampleUser;

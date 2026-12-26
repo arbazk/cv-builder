@@ -1,15 +1,16 @@
-const express = require("express");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const { randomBytes } = require("crypto");
-const verifyToken = require("../middleware/verifyToken");
-const handle = require("../middleware/handle");
-const { readChanges, toOwner } = require("../lib/cv");
+import { randomBytes } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { Router, type Response } from "express";
+import jwt from "jsonwebtoken";
+import { readChanges, toOwner } from "../lib/cv";
+import handle from "../middleware/handle";
+import verifyToken, { userIdOf } from "../middleware/verifyToken";
+import type { Store, User } from "../stores/types";
 
-const isText = (value) => typeof value === "string" && value.trim() !== "";
+const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
-module.exports = function userRoute(store) {
-  const router = express.Router();
+export default function userRoute(store: Store) {
+  const router = Router();
 
   router.post(
     "/register",
@@ -54,7 +55,7 @@ module.exports = function userRoute(store) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
 
-      const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY, {
+      const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY!, {
         expiresIn: "1h",
       });
       res.json({ token });
@@ -64,33 +65,33 @@ module.exports = function userRoute(store) {
   // Everything below works on the signed-in user from the token, never on an id sent by the browser.
   router.use(verifyToken);
 
-  const sendUser = (res, user) =>
+  const sendUser = (res: Response, user: User | null) =>
     user
       ? res.json(toOwner(user))
       : res.status(404).json({ message: "User not found" });
 
   router.get(
     "/me",
-    handle(async (req, res) => sendUser(res, await store.findById(req.userId)))
+    handle(async (_req, res) => sendUser(res, await store.findById(userIdOf(res))))
   );
 
   router.put(
     "/me",
     handle(async (req, res) => {
-      const { changes, error } = readChanges(req.body);
-      if (error) return res.status(400).json({ message: error });
-      sendUser(res, await store.update(req.userId, changes));
+      const result = readChanges(req.body);
+      if (result.error !== undefined) return res.status(400).json({ message: result.error });
+      sendUser(res, await store.update(userIdOf(res), result.changes));
     })
   );
 
   router.post(
     "/share",
     handle(async (req, res) => {
-      const user = await store.findById(req.userId);
+      const user = await store.findById(userIdOf(res));
       if (!user) return sendUser(res, null);
       sendUser(
         res,
-        await store.update(req.userId, {
+        await store.update(userIdOf(res), {
           // Sharing again keeps the same link and only changes the design.
           shareId: user.shareId || randomBytes(12).toString("base64url"),
           shareTemplate: String(req.body.template || "classic"),
@@ -101,10 +102,10 @@ module.exports = function userRoute(store) {
 
   router.delete(
     "/share",
-    handle(async (req, res) =>
-      sendUser(res, await store.stopSharing(req.userId))
+    handle(async (_req, res) =>
+      sendUser(res, await store.stopSharing(userIdOf(res)))
     )
   );
 
   return router;
-};
+}

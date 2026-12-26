@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const text = { type: String, default: "" };
 const list = { type: Array, default: [] };
@@ -26,4 +26,4 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports = mongoose.model("users", userSchema);
+export default mongoose.model("users", userSchema);

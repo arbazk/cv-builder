@@ -9,10 +9,15 @@
   },
   "scripts": {
     "start": "node scripts/demo.js",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "typecheck": "tsc"
   },
   "workspaces": [
     "client",
     "server"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
 }

@@ -1,24 +1,29 @@
-const { describe, test, before, after } = require("node:test");
-const assert = require("node:assert/strict");
-const mongoose = require("mongoose");
+import assert from "node:assert/strict";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, before, describe, test } from "node:test";
+import mongoose from "mongoose";
+import createApp from "../app";
+import UserModel from "../models/UserModel";
+import createMemoryStore from "../stores/memoryStore";
+import mongoStore from "../stores/mongoStore";
+import type { Store } from "../stores/types";
 
 process.env.JWT_SECRET_KEY = "test-secret";
-const createApp = require("../app");
-const createMemoryStore = require("../stores/memoryStore");
-const mongoStore = require("../stores/mongoStore");
-const UserModel = require("../models/UserModel");
 
 const asha = { userName: "asha", email: "asha@example.com", password: "correct-horse" };
 const ravi = { userName: "ravi", email: "ravi@example.com", password: "battery-staple" };
 
 // The same tests run against both stores, so the demo behaves like the real thing.
-const setups = [{ name: "memory store", open: async () => createMemoryStore(), close: async () => {} }];
+const setups: { name: string; open(): Promise<Store>; close(): Promise<void> }[] = [
+  { name: "memory store", open: async () => createMemoryStore(), close: async () => {} },
+];
 if (process.env.TEST_MONGODB_URL) {
   setups.push({
     name: "MongoDB store",
     open: async () => {
       // A database name of its own, so a test run can never touch real accounts.
-      await mongoose.connect(process.env.TEST_MONGODB_URL, { dbName: "cv-builder-test" });
+      await mongoose.connect(process.env.TEST_MONGODB_URL!, { dbName: "cv-builder-test" });
       await UserModel.init();
       await UserModel.deleteMany({});
       return mongoStore;
@@ -29,9 +34,17 @@ if (process.env.TEST_MONGODB_URL) {
 
 for (const setup of setups) {
   describe(setup.name, () => {
-    let server, base, store, ashaToken, raviToken;
+    let server: Server;
+    let base: string;
+    let store: Store;
+    let ashaToken: string;
+    let raviToken: string;
 
-    async function call(method, path, { body, token } = {}) {
+    async function call(
+      method: string,
+      path: string,
+      { body, token }: { body?: object; token?: string } = {}
+    ) {
       const res = await fetch(`${base}/api${path}`, {
         method,
         headers: {
@@ -40,14 +53,14 @@ for (const setup of setups) {
         },
         body: body && JSON.stringify(body),
       });
-      return { status: res.status, body: await res.json() };
+      return { status: res.status, body: (await res.json()) as any };
     }
 
     before(async () => {
       store = await setup.open();
       server = createApp({ store }).listen(0);
-      await new Promise((resolve) => server.once("listening", resolve));
-      base = `http://127.0.0.1:${server.address().port}`;
+      await new Promise((resolve) => server.once("listening", () => resolve(null)));
+      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
     after(async () => {
       server.close();
@@ -59,11 +72,11 @@ for (const setup of setups) {
         assert.equal((await call("POST", "/user/register", { body: user })).status, 201);
       }
       const saved = await store.findByUserName("asha");
-      assert.notEqual(saved.password, asha.password);
+      assert.notEqual(saved!.password, asha.password);
     });
 
     test("rejects taken names, short passwords and missing fields", async () => {
-      const register = async (body) => {
+      const register = async (body: object) => {
         const res = await call("POST", "/user/register", { body });
         return [res.status, res.body.message];
       };
@@ -74,7 +87,7 @@ for (const setup of setups) {
     });
 
     test("logs in, and refuses a wrong password or a query object", async () => {
-      const login = (body) => call("POST", "/user/login", { body });
+      const login = (body: object) => call("POST", "/user/login", { body });
       ashaToken = (await login(asha)).body.token;
       raviToken = (await login(ravi)).body.token;
       assert.ok(ashaToken && raviToken);
@@ -100,7 +113,7 @@ for (const setup of setups) {
     });
 
     test("accepts a picture larger than 100 KB and rejects the wrong types", async () => {
-      const put = (body) => call("PUT", "/user/me", { token: ashaToken, body });
+      const put = (body: object) => call("PUT", "/user/me", { token: ashaToken, body });
       assert.equal((await put({ image: `data:image/png;base64,${"A".repeat(400_000)}` })).status, 200);
       assert.equal((await put({ firstName: { $gt: "" } })).status, 400);
       assert.equal((await put({ skills: "React" })).status, 400);
@@ -110,11 +123,11 @@ for (const setup of setups) {
       const raviBefore = await store.findByUserName("ravi");
       await call("PUT", "/user/me", {
         token: ashaToken,
-        body: { _id: raviBefore._id, firstName: "Changed", userName: "admin", password: "x" },
+        body: { _id: raviBefore!._id, firstName: "Changed", userName: "admin", password: "x" },
       });
       const raviAfter = await store.findByUserName("ravi");
-      assert.equal(raviAfter.firstName, "");
-      assert.equal(raviAfter.password, raviBefore.password);
+      assert.equal(raviAfter!.firstName, "");
+      assert.equal(raviAfter!.password, raviBefore!.password);
       assert.equal(await store.findByUserName("admin"), null);
     });
 
