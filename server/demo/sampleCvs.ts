@@ -1,6 +1,10 @@
+import { emptyCv, type Cv } from "shared";
+
 // An invented person, so the demo never shows anyone's real details.
-const sampleUser = {
-  userName: "demo",
+export const mainCv: Cv = {
+  ...emptyCv,
+  name: "Main CV",
+  template: "sidebar",
   email: "maya.demo@example.com",
   firstName: "Maya",
   lastName: "Fernandes",
@@ -46,4 +50,13 @@ const sampleUser = {
   ],
 };
 
-export default sampleUser;
+// The same CV, shortened for one job.
+export const jobCv: Cv = {
+  ...mainCv,
+  name: "Travel company, front end",
+  template: "classic",
+  jobAd:
+    "Front-end developer. You know React, TypeScript and Redux, test with Jest or Playwright, and have worked with GraphQL, Docker and AWS.",
+  summary: "Front-end developer with four years in online travel, mostly on booking pages in React and TypeScript.",
+  projects: [],
+};

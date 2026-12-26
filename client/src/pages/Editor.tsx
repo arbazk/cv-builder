@@ -1,89 +1,82 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, Form, Segmented, Spin, Tabs, message } from "antd";
+import { Alert, Button, Form, Input, Segmented, Spin, Tabs, message } from "antd";
 import { DownloadOutlined, PrinterOutlined } from "@ant-design/icons";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { Margin, usePDF } from "react-to-pdf";
+import { cvSchema, emptyCv, type Cv } from "shared";
+import { getCv, messageOf, saveCv } from "../api/client";
 import CvForm from "../components/CvForm";
 import Header from "../components/Header";
 import JobMatch from "../components/JobMatch";
 import ShareButton from "../components/ShareButton";
-import { emptyCv, type Cv } from "shared";
-import { messageOf, saveMe } from "../api/client";
-import templates, { findTemplate } from "../templates";
-import useMe from "../utils/useMe";
+import templates from "../templates";
+import CvPage from "../templates/CvPage";
+import useLoad from "../utils/useLoad";
 
 export default function Editor() {
-  const { templateId = "" } = useParams();
-  const navigate = useNavigate();
-  const template = findTemplate(templateId);
-  const { user, setUser, error } = useMe();
+  const { cvId = "" } = useParams();
+  const { data: saved, setData: setSaved, error } = useLoad(() => getCv(cvId), cvId);
   const [draft, setDraft] = useState<Partial<Cv> | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<Cv>();
+  const change = (values: Partial<Cv>) => setDraft((current) => ({ ...current, ...values }));
 
   // What is typed goes on top of what is saved, so the preview is always complete.
-  const cv = useMemo(() => ({ ...emptyCv, ...user, ...draft }), [user, draft]);
+  const cv: Cv = useMemo(() => ({ ...emptyCv, ...saved, ...draft }), [saved, draft]);
   const { toPDF, targetRef } = usePDF({
     filename: `${[cv.firstName, cv.lastName].filter(Boolean).join(" ") || "My"} CV.pdf`,
     page: { format: "A4", margin: Margin.NONE },
   });
 
-  if (!template) return <Navigate to="/" replace />;
-
-  const save = async (values: Partial<Cv>) => {
+  const save = async () => {
+    try {
+      await form.validateFields();
+    } catch {
+      throw new Error("Fill in the marked boxes first");
+    }
     setSaving(true);
     try {
-      setUser(await saveMe(values));
+      setSaved(await saveCv(cvId, cvSchema.parse({ ...cv, name: cv.name.trim() || "My CV" })));
       setDraft(null);
     } finally {
       setSaving(false);
     }
   };
 
-  const saveAndTell = async (values: Partial<Cv>) => {
-    try {
-      await save(values);
-      message.success("Saved");
-    } catch (err) {
-      message.error(messageOf(err));
-    }
-  };
-
-  const saveBeforeSharing = async () => {
-    let values: Cv;
-    try {
-      values = await form.validateFields();
-    } catch {
-      throw new Error("Fill in the marked boxes first");
-    }
-    await save(values);
-  };
+  const saveAndTell = () =>
+    save().then(
+      () => message.success("Saved"),
+      (err) => message.error(messageOf(err))
+    );
 
   return (
     <>
-      <Header userName={user?.userName} />
+      <Header />
       <main className="page">
         {error && <Alert type="error" message={error} />}
-        {!user && !error && <Spin className="page-spinner" size="large" />}
-        {user && (
+        {!saved && !error && <Spin className="page-spinner" size="large" />}
+        {saved && (
           <>
             <div className="toolbar">
-              <Segmented
-                aria-label="Design"
-                value={templateId}
-                options={templates.map(({ id, name }) => ({ value: id, label: name }))}
-                onChange={(id) => navigate(`/edit/${id}`, { replace: true })}
-              />
+              <div className="toolbar-main">
+                <Input
+                  aria-label="Name of this CV"
+                  maxLength={100}
+                  value={cv.name}
+                  onChange={(event) => change({ name: event.target.value })}
+                />
+                <Segmented
+                  aria-label="Design"
+                  value={cv.template}
+                  options={templates.map(({ id, name }) => ({ value: id, label: name }))}
+                  onChange={(template) => change({ template })}
+                />
+              </div>
               <div className="toolbar-actions">
-                <Button onClick={() => form.submit()} loading={saving} type={draft ? "primary" : "default"}>
+                <Button onClick={saveAndTell} loading={saving} type={draft ? "primary" : "default"}>
                   {draft ? "Save changes" : "Save"}
                 </Button>
-                <ShareButton
-                  user={user}
-                  templateId={templateId}
-                  onUserChange={setUser}
-                  beforeShare={saveBeforeSharing}
-                />
+                <ShareButton cv={saved} onChange={setSaved} beforeShare={save} />
                 <Button icon={<PrinterOutlined />} onClick={() => window.print()}>
                   Print
                 </Button>
@@ -101,17 +94,19 @@ export default function Editor() {
                       key: "edit",
                       label: "Edit",
                       forceRender: true,
-                      children: (
-                        <CvForm form={form} cv={user} onChange={setDraft} onSave={saveAndTell} />
-                      ),
+                      children: <CvForm form={form} cv={saved} onChange={change} />,
                     },
-                    { key: "match", label: "Match a job", children: <JobMatch cv={cv} /> },
+                    {
+                      key: "match",
+                      label: "Match a job",
+                      children: <JobMatch cv={cv} onChange={(jobAd) => change({ jobAd })} />,
+                    },
                   ]}
                 />
               </div>
               <div className="editor-preview">
                 <div className="paper" ref={targetRef}>
-                  <template.Component cv={cv} />
+                  <CvPage cv={cv} />
                 </div>
               </div>
             </div>

@@ -26,7 +26,14 @@ export const educationSchema = z.object({
 
 export const skillSchema = z.object({ name: line, level: line });
 
+export const templateIds = ["classic", "banner", "sidebar"] as const;
+
 export const cvSchema = z.object({
+  // For the owner only, to tell their CVs apart.
+  name: z.string().trim().min(1).max(100).default("My CV"),
+  template: z.enum(templateIds).default("classic"),
+  // The job ad this CV is written for.
+  jobAd: z.string().max(20_000).default(""),
   firstName: line,
   lastName: line,
   email: line,
@@ -54,9 +61,12 @@ export type Skill = z.infer<typeof skillSchema>;
 
 export const emptyCv: Cv = cvSchema.parse({});
 
-// A shared link can end up anywhere, so phone number and address stay private.
-export type PublicCv = Omit<Cv, "phone" | "address">;
+export type TemplateId = Cv["template"];
 
-export function toPublicCv({ phone: _phone, address: _address, ...cv }: Cv): PublicCv {
-  return cv;
-}
+// A CV as the API returns it to its owner.
+export type SavedCv = Cv & { id: string; updatedAt: string; shareId?: string };
+
+// A shared link can end up anywhere, so contact details at home and notes to yourself stay private.
+const PRIVATE = { phone: "", address: "", name: "", jobAd: "" };
+
+export const toPublicCv = (cv: Cv): Cv => ({ ...cv, ...PRIVATE });

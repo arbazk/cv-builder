@@ -1,15 +1,21 @@
 import axios, { isAxiosError } from "axios";
-import type { Cv, PublicCv } from "shared";
+import type { Cv, SavedCv } from "shared";
 
-export type User = Cv & { userName: string; shareId?: string };
 export type Credentials = { userName: string; password: string };
 export type NewAccount = Credentials & { email: string };
 
-const TOKEN_KEY = "token";
+type Session = { token: string; userName: string };
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+export const getToken = () => localStorage.getItem("token");
+export const getUserName = () => localStorage.getItem("userName");
+export const startSession = ({ token, userName }: Session) => {
+  localStorage.setItem("token", token);
+  localStorage.setItem("userName", userName);
+};
+export const endSession = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userName");
+};
 
 // Sends a request and gives back its data, or throws an Error with a message fit to show.
 async function send<Result>(method: string, url: string, data?: object): Promise<Result> {
@@ -26,7 +32,7 @@ async function send<Result>(method: string, url: string, data?: object): Promise
     const response = isAxiosError(error) ? error.response : undefined;
     // A token lasts an hour. When the server refuses it, go back to the login page.
     if (response?.status === 401 && token) {
-      clearToken();
+      endSession();
       window.location.assign("/login");
     }
     throw new Error(response?.data?.message || "Something went wrong, please try again");
@@ -40,10 +46,14 @@ export const getConfig = () => send<{ demo: boolean }>("GET", "/config");
 export const register = (account: NewAccount) =>
   send<{ message: string }>("POST", "/user/register", account);
 export const login = (credentials: Credentials) =>
-  send<{ token: string }>("POST", "/user/login", credentials);
-export const getMe = () => send<User>("GET", "/user/me");
-export const saveMe = (cv: Partial<Cv>) => send<User>("PUT", "/user/me", cv);
-export const shareCv = (template: string) => send<User>("POST", "/user/share", { template });
-export const stopSharing = () => send<User>("DELETE", "/user/share");
+  send<Session>("POST", "/user/login", credentials);
+
+export const listCvs = () => send<SavedCv[]>("GET", "/cvs");
+export const getCv = (id: string) => send<SavedCv>("GET", `/cvs/${id}`);
+export const createCv = (cv: Partial<Cv>) => send<SavedCv>("POST", "/cvs", cv);
+export const saveCv = (id: string, cv: Cv) => send<SavedCv>("PUT", `/cvs/${id}`, cv);
+export const deleteCv = (id: string) => send<void>("DELETE", `/cvs/${id}`);
+export const shareCv = (id: string) => send<SavedCv>("POST", `/cvs/${id}/share`);
+export const stopSharing = (id: string) => send<SavedCv>("DELETE", `/cvs/${id}/share`);
 export const getSharedCv = (shareId: string) =>
-  send<{ template: string; cv: PublicCv }>("GET", `/public/cv/${encodeURIComponent(shareId)}`);
+  send<Cv>("GET", `/public/cv/${encodeURIComponent(shareId)}`);

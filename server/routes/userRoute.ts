@@ -1,17 +1,9 @@
-import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { Router, type Response } from "express";
+import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
-import { cvSchema, emptyCv } from "shared";
 import handle from "../middleware/handle";
-import verifyToken, { userIdOf } from "../middleware/verifyToken";
-import type { Store, User } from "../stores/types";
-
-// What the owner gets back: everything except the password hash.
-function toOwner({ password: _password, ...user }: User) {
-  return user;
-}
+import type { Store } from "../stores/types";
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
@@ -39,8 +31,7 @@ export default function userRoute(store: Store) {
         return res.status(409).json({ message: `${taken} already exists` });
       }
 
-      await store.create({
-        ...emptyCv,
+      await store.createUser({
         userName,
         email,
         password: await bcrypt.hash(password, 10),
@@ -76,57 +67,8 @@ export default function userRoute(store: Store) {
       const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET_KEY!, {
         expiresIn: "1h",
       });
-      res.json({ token });
+      res.json({ token, userName: user.userName });
     })
-  );
-
-  // Everything below works on the signed-in user from the token, never on an id sent by the browser.
-  router.use(verifyToken);
-
-  const sendUser = (res: Response, user: User | null) =>
-    user
-      ? res.json(toOwner(user))
-      : res.status(404).json({ message: "User not found" });
-
-  router.get(
-    "/me",
-    handle(async (_req, res) => sendUser(res, await store.findById(userIdOf(res))))
-  );
-
-  router.put(
-    "/me",
-    handle(async (req, res) => {
-      // The schema drops every field it does not know, such as a password or another user's id.
-      const result = cvSchema.safeParse(req.body);
-      if (!result.success) {
-        const [{ path, message }] = result.error.issues;
-        return res.status(400).json({ message: `${path.join(" ")}: ${message}` });
-      }
-      sendUser(res, await store.update(userIdOf(res), result.data));
-    })
-  );
-
-  router.post(
-    "/share",
-    handle(async (req, res) => {
-      const user = await store.findById(userIdOf(res));
-      if (!user) return sendUser(res, null);
-      sendUser(
-        res,
-        await store.update(userIdOf(res), {
-          // Sharing again keeps the same link and only changes the design.
-          shareId: user.shareId || randomBytes(12).toString("base64url"),
-          shareTemplate: String(req.body.template || "classic"),
-        })
-      );
-    })
-  );
-
-  router.delete(
-    "/share",
-    handle(async (_req, res) =>
-      sendUser(res, await store.stopSharing(userIdOf(res)))
-    )
   );
 
   return router;

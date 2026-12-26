@@ -30,7 +30,7 @@ export default function App() {
               }
             />
             <Route
-              path="/edit/:templateId"
+              path="/edit/:cvId"
               element={
                 <Private>
                   <Editor />

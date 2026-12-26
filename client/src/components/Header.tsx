@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "antd";
-import { clearToken } from "../api/client";
+import { endSession, getUserName } from "../api/client";
 
-export default function Header({ userName }: { userName?: string }) {
+export default function Header() {
   const navigate = useNavigate();
   const logOut = () => {
-    clearToken();
+    endSession();
     navigate("/login");
   };
 
@@ -15,7 +15,7 @@ export default function Header({ userName }: { userName?: string }) {
         CV Builder
       </Link>
       <div className="header-user">
-        <span>{userName}</span>
+        <span>{getUserName()}</span>
         <Button size="small" onClick={logOut}>
           Log out
         </Button>

@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Button, Input, Popover, message } from "antd";
 import { LinkOutlined } from "@ant-design/icons";
-import { messageOf, shareCv, stopSharing, type User } from "../api/client";
+import type { SavedCv } from "shared";
+import { messageOf, shareCv, stopSharing } from "../api/client";
 
 type Props = {
-  user: User;
-  templateId: string;
-  onUserChange: (user: User) => void;
+  cv: SavedCv;
+  onChange: (cv: SavedCv) => void;
   beforeShare: () => Promise<void>;
 };
 
-export default function ShareButton({ user, templateId, onUserChange, beforeShare }: Props) {
+export default function ShareButton({ cv, onChange, beforeShare }: Props) {
   const [busy, setBusy] = useState(false);
-  const link = user.shareId ? `${window.location.origin}/cv/${user.shareId}` : undefined;
+  const link = cv.shareId ? `${window.location.origin}/cv/${cv.shareId}` : undefined;
 
-  const run = async (action: () => Promise<User>) => {
+  const run = async (action: () => Promise<SavedCv>) => {
     setBusy(true);
     try {
-      onUserChange(await action());
+      onChange(await action());
     } catch (error) {
       message.error(messageOf(error));
     } finally {
@@ -29,7 +29,7 @@ export default function ShareButton({ user, templateId, onUserChange, beforeShar
   const share = () =>
     run(async () => {
       await beforeShare();
-      return shareCv(templateId);
+      return shareCv(cv.id);
     });
 
   const copy = async () => {
@@ -44,7 +44,7 @@ export default function ShareButton({ user, templateId, onUserChange, beforeShar
   const content = (
     <div className="share-box">
       <p>
-        Anyone with the link can see your CV in this design. Your phone number and address
+        Anyone with the link can see this CV. Your phone number and address
         are left out.
       </p>
       {link ? (
@@ -57,7 +57,7 @@ export default function ShareButton({ user, templateId, onUserChange, beforeShar
             <Button onClick={share} loading={busy}>
               Update
             </Button>
-            <Button danger type="text" onClick={() => run(stopSharing)} disabled={busy}>
+            <Button danger type="text" onClick={() => run(() => stopSharing(cv.id))} disabled={busy}>
               Stop sharing
             </Button>
           </div>

@@ -92,17 +92,15 @@ type Props = {
   form: FormInstance<Cv>;
   cv: Cv;
   onChange: (values: Partial<Cv>) => void;
-  onSave: (values: Partial<Cv>) => void;
 };
 
-export default function CvForm({ form, cv, onChange, onSave }: Props) {
+export default function CvForm({ form, cv, onChange }: Props) {
   return (
     <Form
       form={form}
       layout="vertical"
       initialValues={cv}
       onValuesChange={(_, values) => onChange(values)}
-      onFinish={onSave}
     >
       <Tabs
         items={[

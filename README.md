@@ -20,9 +20,10 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 
 ## What it does
 
+- **A CV for each job:** keep several, and copy one to change it for a job. The original stays as it is.
 - **Live editor:** the CV changes as you type, in the Classic, Banner or Sidebar design.
-- **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. It runs in the browser, so the ad isn't sent anywhere.
-- **Share link:** a read-only page anyone can open, without your phone number or address. You can turn it off at any time.
+- **Job match:** paste a job ad to see which of its skills your CV mentions and which it doesn't. The ad is saved with that CV.
+- **Share link:** a read-only page anyone can open, without your phone number or address. Each CV has its own link, and you can turn it off at any time.
 - **PDF and print:** Download PDF saves a picture of the page. Print, then "Save as PDF", gives a file with real text that hiring software can read.
 - **Accounts:** passwords are hashed with bcrypt, and sessions use a JSON Web Token (JWT) that lasts an hour. After ten wrong passwords, logging in is blocked for 15 minutes.
 
@@ -32,10 +33,10 @@ On Windows, if PowerShell says that running scripts is disabled, use `npm.cmd st
 client/            React app
   src/pages/       one file per screen
   src/templates/   the three designs
-  src/utils/       job matching and loading the user
+  src/utils/       job matching and loading data
 shared/cv.ts       what a CV is, for both sides (Zod schema and types)
 server/            Express API
-  routes/          user (needs a token) and public (shared CVs)
+  routes/          accounts, CVs (needs a token) and shared CVs
   stores/          the same functions for MongoDB and for memory
   demo/            starts the app with sample data
 scripts/demo.js    what "npm start" runs
@@ -44,7 +45,7 @@ scripts/demo.js    what "npm start" runs
 Some decisions behind it:
 
 - **Two stores, one set of tests.** Routes talk to a store, not to Mongoose. That lets the demo run without a database, and the same tests check both stores.
-- **The token decides whose CV it is.** The API never takes a user id from the browser, so nobody can read or change someone else's CV.
+- **The token decides whose CV it is.** The API never takes a user id from the browser, and every store function that touches a CV asks for its owner, so nobody can read or change someone else's CV.
 - **One description of a CV.** `shared/cv.ts` is a Zod schema. The server checks every save against it, and both sides take their TypeScript types from it.
 - **Designs are plain components.** Each takes the CV and returns markup. Adding one means writing a component and listing it in `client/src/templates/index.ts`.
 
@@ -52,10 +53,9 @@ Some decisions behind it:
 | --- | --- | --- | --- |
 | POST | `/api/user/register` | no | Create an account |
 | POST | `/api/user/login` | no | Get a token |
-| GET | `/api/user/me` | yes | Read your CV |
-| PUT | `/api/user/me` | yes | Save your CV |
-| POST | `/api/user/share` | yes | Create or update the share link |
-| DELETE | `/api/user/share` | yes | Turn the share link off |
+| GET, POST | `/api/cvs` | yes | List your CVs, or create one |
+| GET, PUT, DELETE | `/api/cvs/:id` | yes | Read, save or delete one CV |
+| POST, DELETE | `/api/cvs/:id/share` | yes | Turn its share link on or off |
 | GET | `/api/public/cv/:shareId` | no | Read a shared CV |
 
 ## Run it with MongoDB
@@ -71,7 +71,6 @@ Some decisions behind it:
 
 ## Next steps
 
-- Keep several versions of a CV for different jobs
 - Make Download PDF produce real text, like Print does
 
 ## License

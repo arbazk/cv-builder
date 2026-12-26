@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, describe, test } from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 import mongoose from "mongoose";
+import type { SavedCv } from "shared";
 import createApp from "../app";
+import CvModel from "../models/CvModel";
 import UserModel from "../models/UserModel";
 import createMemoryStore from "../stores/memoryStore";
 import mongoStore from "../stores/mongoStore";
@@ -24,8 +27,10 @@ if (process.env.TEST_MONGODB_URL) {
     open: async () => {
       // A database name of its own, so a test run can never touch real accounts.
       await mongoose.connect(process.env.TEST_MONGODB_URL!, { dbName: "cv-builder-test" });
-      await UserModel.init();
-      await UserModel.deleteMany({});
+      for (const model of [UserModel, CvModel] as mongoose.Model<any>[]) {
+        await model.init();
+        await model.deleteMany({});
+      }
       return mongoStore;
     },
     close: () => mongoose.disconnect(),
@@ -53,8 +58,10 @@ for (const setup of setups) {
         },
         body: body && JSON.stringify(body),
       });
-      return { status: res.status, body: (await res.json()) as any };
+      return { status: res.status, body: (res.status === 204 ? null : await res.json()) as any };
     }
+    const newCv = async (token: string, body: object = {}): Promise<SavedCv> =>
+      (await call("POST", "/cvs", { token, body })).body;
 
     before(async () => {
       store = await setup.open();
@@ -96,59 +103,107 @@ for (const setup of setups) {
     });
 
     test("needs a valid token", async () => {
-      assert.equal((await call("GET", "/user/me")).status, 401);
-      assert.equal((await call("PUT", "/user/me", { token: "nope", body: {} })).status, 401);
+      assert.equal((await call("GET", "/cvs")).status, 401);
+      assert.equal((await call("POST", "/cvs", { token: "nope", body: {} })).status, 401);
     });
 
-    test("saves a CV and never returns the password", async () => {
+    test("creates, reads, saves and deletes a CV", async () => {
       const projects = [{ title: "CV Builder", description: "Makes PDF CVs", years: "2023" }];
-      const saved = await call("PUT", "/user/me", { token: ashaToken, body: { firstName: "Asha", projects } });
-      const read = await call("GET", "/user/me", { token: ashaToken });
+      const created = await call("POST", "/cvs", { token: ashaToken, body: { name: "Main" } });
+      assert.equal(created.status, 201);
+      assert.equal(created.body.template, "classic");
+      const path = `/cvs/${created.body.id}`;
+
+      const saved = await call("PUT", path, {
+        token: ashaToken,
+        body: { ...created.body, firstName: "Asha", projects },
+      });
+      const read = await call("GET", path, { token: ashaToken });
       for (const { status, body } of [saved, read]) {
         assert.equal(status, 200);
         assert.equal(body.firstName, "Asha");
         assert.deepEqual(body.projects, projects);
-        assert.equal("password" in body, false);
       }
+
+      assert.equal((await call("DELETE", path, { token: ashaToken })).status, 204);
+      assert.equal((await call("GET", path, { token: ashaToken })).status, 404);
+      assert.equal((await call("DELETE", path, { token: ashaToken })).status, 404);
+    });
+
+    test("lists a user's own CVs, last changed first", async () => {
+      const first = await newCv(ashaToken, { name: "First" });
+      await wait(5);
+      await newCv(ashaToken, { name: "Second" });
+      await newCv(raviToken, { name: "Ravi's" });
+      const names = async () =>
+        (await call("GET", "/cvs", { token: ashaToken })).body.map((cv: SavedCv) => cv.name);
+      assert.deepEqual(await names(), ["Second", "First"]);
+
+      await wait(5);
+      await call("PUT", `/cvs/${first.id}`, { token: ashaToken, body: { ...first, name: "First again" } });
+      assert.deepEqual(await names(), ["First again", "Second"]);
     });
 
     test("accepts a picture larger than 100 KB and rejects the wrong types", async () => {
-      const put = (body: object) => call("PUT", "/user/me", { token: ashaToken, body });
-      assert.equal((await put({ image: `data:image/png;base64,${"A".repeat(400_000)}` })).status, 200);
-      assert.equal((await put({ firstName: { $gt: "" } })).status, 400);
-      assert.equal((await put({ skills: "React" })).status, 400);
-      assert.equal((await put({ image: "https://example.com/track.png" })).status, 400);
+      const cv = await newCv(ashaToken);
+      const put = async (body: object) =>
+        (await call("PUT", `/cvs/${cv.id}`, { token: ashaToken, body })).status;
+      assert.equal(await put({ image: `data:image/png;base64,${"A".repeat(400_000)}` }), 200);
+      assert.equal(await put({ firstName: { $gt: "" } }), 400);
+      assert.equal(await put({ skills: "React" }), 400);
+      assert.equal(await put({ template: "unknown" }), 400);
+      assert.equal(await put({ image: "https://example.com/track.png" }), 400);
     });
 
-    test("cannot change another account, a username or a password", async () => {
-      const raviBefore = await store.findByUserName("ravi");
-      await call("PUT", "/user/me", {
-        token: ashaToken,
-        body: { _id: raviBefore!._id, firstName: "Changed", userName: "admin", password: "x" },
+    test("cannot see, change, share or delete someone else's CV", async () => {
+      const cv = await newCv(raviToken, { firstName: "Ravi" });
+      const path = `/cvs/${cv.id}`;
+      const token = ashaToken;
+      assert.equal((await call("GET", path, { token })).status, 404);
+      assert.equal((await call("PUT", path, { token, body: { firstName: "Changed" } })).status, 404);
+      assert.equal((await call("POST", `${path}/share`, { token })).status, 404);
+      assert.equal((await call("DELETE", path, { token })).status, 404);
+      assert.equal((await call("GET", "/cvs/not-an-id", { token })).status, 404);
+
+      const after = await call("GET", path, { token: raviToken });
+      assert.equal(after.body.firstName, "Ravi");
+      assert.equal(after.body.shareId, undefined);
+    });
+
+    test("ignores an owner or a share id sent by the browser", async () => {
+      const ravis = await newCv(raviToken);
+      const cv = await newCv(ashaToken, { ownerId: "ravi", id: ravis.id, shareId: "guessable" });
+      assert.notEqual(cv.id, ravis.id);
+      assert.equal(cv.shareId, undefined);
+      assert.equal((await call("GET", "/public/cv/guessable")).status, 404);
+    });
+
+    test("shares one CV without private details, and stops sharing", async () => {
+      const cv = await newCv(ashaToken, {
+        name: "For Acme",
+        jobAd: "Acme is hiring",
+        template: "sidebar",
+        email: asha.email,
+        phone: "123",
+        address: "Home",
       });
-      const raviAfter = await store.findByUserName("ravi");
-      assert.equal(raviAfter!.firstName, "");
-      assert.equal(raviAfter!.password, raviBefore!.password);
-      assert.equal(await store.findByUserName("admin"), null);
-    });
-
-    test("shares a CV without phone or address, and stops sharing", async () => {
-      await call("PUT", "/user/me", { token: ashaToken, body: { email: asha.email, phone: "123", address: "Home" } });
-      const shared = await call("POST", "/user/share", { token: ashaToken, body: { template: "sidebar" } });
-      const { shareId } = shared.body;
+      const share = async () =>
+        (await call("POST", `/cvs/${cv.id}/share`, { token: ashaToken })).body.shareId;
+      const shareId = await share();
       assert.match(shareId, /^[\w-]{16}$/);
-
-      const again = await call("POST", "/user/share", { token: ashaToken, body: { template: "classic" } });
-      assert.equal(again.body.shareId, shareId);
+      assert.equal(await share(), shareId);
 
       const seen = await call("GET", `/public/cv/${shareId}`);
-      assert.equal(seen.body.template, "classic");
-      assert.equal(seen.body.cv.email, asha.email);
-      for (const secret of ["phone", "address", "password", "userName", "_id"]) {
-        assert.equal(secret in seen.body.cv, false, secret);
+      assert.equal(seen.body.template, "sidebar");
+      assert.equal(seen.body.email, asha.email);
+      for (const field of ["phone", "address", "name", "jobAd"]) {
+        assert.equal(seen.body[field], "", field);
+      }
+      for (const field of ["id", "_id", "ownerId", "password"]) {
+        assert.equal(field in seen.body, false, field);
       }
 
-      await call("DELETE", "/user/share", { token: ashaToken });
+      await call("DELETE", `/cvs/${cv.id}/share`, { token: ashaToken });
       assert.equal((await call("GET", `/public/cv/${shareId}`)).status, 404);
       assert.equal((await call("GET", "/public/cv/undefined")).status, 404);
     });

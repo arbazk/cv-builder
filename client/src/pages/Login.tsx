@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Form, Input, message } from "antd";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthCard from "../components/AuthCard";
-import { getConfig, getToken, login, messageOf, setToken, type Credentials } from "../api/client";
+import { getConfig, getToken, login, messageOf, startSession, type Credentials } from "../api/client";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -20,8 +20,7 @@ export default function Login() {
   const signIn = async (values: Credentials) => {
     setLoading(true);
     try {
-      const { token } = await login(values);
-      setToken(token);
+      startSession(await login(values));
       navigate("/");
     } catch (error) {
       message.error(messageOf(error));

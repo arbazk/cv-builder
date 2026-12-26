@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
+import cvRoute from "./routes/cvRoute";
 import publicRoute from "./routes/publicRoute";
 import userRoute from "./routes/userRoute";
 import type { Store } from "./stores/types";
@@ -19,6 +20,7 @@ export default function createApp({ store, demo = false }: { store: Store; demo?
     res.json({ demo });
   });
   app.use("/api/user", userRoute(store));
+  app.use("/api/cvs", cvRoute(store));
   app.use("/api/public", publicRoute(store));
   app.use("/api", (_req, res) => {
     res.status(404).json({ message: "Not found" });

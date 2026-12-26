@@ -1,23 +1,26 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Input, Progress, Tag } from "antd";
 import type { Cv } from "shared";
 import matchJob from "../utils/matchJob";
 
-export default function JobMatch({ cv }: { cv: Cv }) {
-  const [jobText, setJobText] = useState("");
-  const { matched, missing, percent } = useMemo(() => matchJob(jobText, cv), [jobText, cv]);
+type Props = { cv: Cv; onChange: (jobAd: string) => void };
+
+export default function JobMatch({ cv, onChange }: Props) {
+  const { jobAd } = cv;
+  const { matched, missing, percent } = useMemo(() => matchJob(jobAd, cv), [jobAd, cv]);
 
   return (
     <section className="job-match">
-      <p>Paste a job ad to see which of its skills your CV already mentions.</p>
+      <p>Paste a job ad to see which of its skills this CV already mentions. The ad is saved with the CV.</p>
       <Input.TextArea
         aria-label="Job ad"
         placeholder="Paste the job ad here"
         autoSize={{ minRows: 5, maxRows: 12 }}
-        value={jobText}
-        onChange={(event) => setJobText(event.target.value)}
+        maxLength={20_000}
+        value={jobAd}
+        onChange={(event) => onChange(event.target.value)}
       />
-      {jobText.trim() && percent === null && <p>No known skills found in this ad.</p>}
+      {jobAd.trim() && percent === null && <p>No known skills found in this ad.</p>}
       {percent !== null && (
         <>
           <p className="match-result">

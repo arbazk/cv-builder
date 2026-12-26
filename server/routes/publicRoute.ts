@@ -9,11 +9,9 @@ export default function publicRoute(store: Store) {
   router.get(
     "/cv/:shareId",
     handle(async (req, res) => {
-      const user = await store.findByShareId(req.params.shareId);
-      if (!user) {
-        return res.status(404).json({ message: "This CV is not shared" });
-      }
-      res.json({ template: user.shareTemplate, cv: toPublicCv(cvSchema.parse(user)) });
+      const cv = await store.findSharedCv(req.params.shareId);
+      if (!cv) return res.status(404).json({ message: "This CV is not shared" });
+      res.json(toPublicCv(cvSchema.parse(cv)));
     })
   );
 
